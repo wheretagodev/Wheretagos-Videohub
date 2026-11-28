@@ -137,7 +137,7 @@ test('Windows process parser preserves private RAM and handles a single process'
 
 const flush = async () => { for(let i=0;i<20;i++)await Promise.resolve(); };
 function shortcutFixture({target,arguments:args,hubDir="C:\\test-home\\Hub's & ! % é",readError=false,saveError=false,realpath=value=>value}={}) {
-  const desktop='D:\\test-home\\Redirected Desktop & ! % é', linkPath=path.win32.join(desktop,'VideoHub.lnk');
+  const desktop='D:\\test-home\\Redirected Desktop & ! % é', linkPath=path.win32.join(desktop,"Wheretago's VideoHub.lnk");
   let link=target?{path:linkPath,exists:true,target,arguments:args||'',workingDirectory:hubDir,stamp:'638999999999999999',size:128}:{path:linkPath,exists:false,target:'',arguments:'',workingDirectory:'',stamp:null,size:0},h;
   h=harness({hubDir,home:'C:\\test-home',temp:'C:\\test-home\\temp',realpath,result:(_file,commands)=>{
     const request=[...h.files.values()].map(JSON.parse).find(r=>r.action);

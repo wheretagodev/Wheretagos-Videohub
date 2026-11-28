@@ -1,7 +1,7 @@
 // Recent render files, shared by the home page and the full history page.
 import { h, api, toast, AGO, DUR, GB, onHubEvent } from './app.js';
 
-const MODE = { full: 'Full film', partial: 'Partial render', preview: 'Preview', final: 'Final', web: 'Web copy', manual: 'Saved manually', command: 'Custom render' };
+const MODE = { full: 'Full film', edit: 'Edit export', partial: 'Partial render', preview: 'Preview', final: 'Final', web: 'Web copy', manual: 'Saved manually', command: 'Custom render' };
 const SRC = { kuyruk: 'VideoHub queue', sohbet: 'Saved by chat', tarama: 'Found in folder', RenderGuard: 'Outside VideoHub' };
 const filename = file => String(file || '').split(/[\\/]/).pop();
 const dateText = value => {

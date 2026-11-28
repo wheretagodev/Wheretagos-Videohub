@@ -82,15 +82,8 @@
 .app.app-editor:not(.side-peek) > .side { padding: 10px 4px; align-items: stretch; overflow: hidden; }
 .app.app-editor:not(.side-peek) > .side .logo { font-size: 0; padding: 2px 0 12px; justify-content: center; }
 .app.app-editor:not(.side-peek) > .side .nav a { font-size: 0; justify-content: center; padding: 8px 0; position: relative; gap: 0; }
-.app.app-editor:not(.side-peek) > .side .nav a::before { font-size: 17px; line-height: 1; }
 .app.app-editor:not(.side-peek) > .side .nav .count { position: absolute; top: 1px; right: 0; font-size: 9.5px; padding: 0 4px; margin: 0; line-height: 14px; }
 .app.app-editor:not(.side-peek) > .side .live { display: none; }
-.app.app-editor .nav a[data-nav=projects]::before { content: '🎬'; }
-.app.app-editor .nav a[data-nav=renders]::before { content: '⏳'; }
-.app.app-editor .nav a[data-nav=outputs]::before { content: '🆕'; }
-.app.app-editor .nav a[data-nav=thumbstudio]::before { content: '🖼'; }
-.app.app-editor .nav a[data-nav=disk]::before { content: '💾'; }
-.app.app-editor .nav a[data-nav=settings]::before { content: '⚙'; }
 .app.app-editor.side-peek > .side { position: fixed; left: 0; top: 0; bottom: 0; width: 210px; z-index: 80; box-shadow: 8px 0 30px rgba(0,0,0,.5); }
 
 .rv2-view { position: relative; overflow: hidden; background: #0a0a0c; border-radius: 10px; }
@@ -438,3 +431,9 @@
 .safezones.tall .sz-bottom { display: flex; left: 0; right: 0; bottom: 0; height: 25%; }
 .safezones .sz-title { left: 10%; right: 10%; top: 10%; bottom: 10%; background: none; }
 .safezones.tall .sz-title { display: none; }
+
+/* compact sidebar (review / edit pages): the logo alone, no brand text or "new" badges over the icons */
+.app.app-editor:not(.side-peek) > .side .logo .brand { display: none; }
+.app.app-editor:not(.side-peek) > .side .logo img { width: 30px; height: 30px; }
+.app.app-editor:not(.side-peek) > .side .nav .count.newout { display: none; }
+.app.app-editor:not(.side-peek) > .side .nav a { border-left: 0; }

@@ -243,12 +243,13 @@ async function getAutostartState() {
   return {...empty,exists:value.exists,command:value.command,install:recognized?.install||null,...installOwnership(recognized?.install)};
  }catch(e){return {...empty,exists:null,error:e.message};}
 }
-const shortcutFallback=path.join(desktopDir||DESKTOP,'VideoHub.lnk');
+const LINK_NAME="Wheretago's VideoHub.lnk";
+const shortcutFallback=path.join(desktopDir||DESKTOP,LINK_NAME);
 async function shortcutCommand(data) {
  const file=path.join(DATA_DIR,`shortcut-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
  writeJson(file,{...data,desktop:desktopDir});
  const ps=["$ErrorActionPreference = 'Stop'",'[Console]::OutputEncoding = [Text.Encoding]::UTF8',`$request = Get-Content -LiteralPath ${q(file)} -Raw -Encoding UTF8 | ConvertFrom-Json`,
-  '$shell = New-Object -ComObject WScript.Shell',"$desktop = if ($request.desktop) { [string]$request.desktop } else { [string]$shell.SpecialFolders.Item('Desktop') }", "if (-not [IO.Path]::IsPathRooted($desktop)) { throw 'Desktop location is unavailable.' }", "$path = [IO.Path]::Combine($desktop, 'VideoHub.lnk')",'$exists = [IO.File]::Exists($path)',
+  '$shell = New-Object -ComObject WScript.Shell',"$desktop = if ($request.desktop) { [string]$request.desktop } else { [string]$shell.SpecialFolders.Item('Desktop') }", "if (-not [IO.Path]::IsPathRooted($desktop)) { throw 'Desktop location is unavailable.' }", `$path = [IO.Path]::Combine($desktop, ${q(LINK_NAME)})`,'$exists = [IO.File]::Exists($path)',
   "if ([IO.Directory]::Exists($path) -or ($exists -and ([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::ReparsePoint))) { throw 'Desktop shortcut is not a regular file; left unchanged.' }",'$link = $shell.CreateShortcut($path)',
   "if ($request.action -eq 'write') {",
   " if ($path -ine [string]$request.expected.path -or $exists -ne [bool]$request.expected.exists) { throw 'Desktop shortcut changed; left unchanged.' }",
@@ -265,7 +266,7 @@ async function getShortcut() {
  const empty={path:shortcutFallback,exists:false,owned:false,install:null,target:null,arguments:null};
  try {
   const value=await shortcutCommand({action:'read'});
-  if(!value||typeof value.exists!=='boolean'||!path.isAbsolute(value.path)||path.basename(value.path).toLowerCase()!=='videohub.lnk')throw new Error('Windows returned an invalid Desktop shortcut location.');
+  if(!value||typeof value.exists!=='boolean'||!path.isAbsolute(value.path)||path.basename(value.path).toLowerCase()!==LINK_NAME.toLowerCase())throw new Error('Windows returned an invalid Desktop shortcut location.');
   if(value.exists&&(typeof value.target!=='string'||typeof value.arguments!=='string'||typeof value.stamp!=='string'||!Number.isFinite(value.size)))throw new Error('Desktop shortcut metadata is unreadable; left unchanged.');
   const recognized=value.exists?launcherInstall(value.target,windowsArgs(value.arguments)):null;
   return {...empty,...value,install:recognized?.install||null,kind:recognized?.kind||null,...installOwnership(recognized?.install)};

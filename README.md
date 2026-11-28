@@ -1,3 +1,13 @@
+# Wheretago's VideoHub
+
+A personal build of VideoHub: black and gold, with a timeline editor for real footage next to the code-made films.
+
+- **Edit page** (✂ Edit on a project, or **+ New edit** on Projects): import MP4 / MOV / MKV / WebM, AI-generated
+  clips, pictures and music (button or drag and drop into `<project>/media`), lay them on Video / Audio / Titles rows,
+  drag to move, drag edges to trim, **S** to split, fades and volume per clip, text titles. ProRes and HEVC MOVs play
+  through VideoHub's review copies. **Export** renders the timeline with ffmpeg through the render queue
+  (`<project>_vN.mp4`; agents: `hub_render({mode:"edit"})`). The timeline is saved in `.videohub/edit.json`.
+
 # VideoHub
 
 **A local review studio and render queue for videos that Claude Code or OpenCode writes as code.**

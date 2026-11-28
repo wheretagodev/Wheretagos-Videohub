@@ -209,7 +209,7 @@ function drawZone(ctx, layer, x, y, w, h) {
 
 function drawObject(ctx, layer, x, y, w, h, isExport) {
   ctx.save();
-  const color = layer.color || '#f08a3c';
+  const color = layer.color || '#d4af37';
 
   // Semi-transparent fill + solid border
   ctx.fillStyle = hexToRgba(color, isExport ? 0.85 : 0.35);
@@ -273,7 +273,7 @@ function drawSubjectBlock(ctx, layer, x, y, w, h, isExport) {
     ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🧍 ' + (layer.name || 'Person'), x + w / 2, y + h / 2 - 8);
+    ctx.fillText((layer.name || 'Person'), x + w / 2, y + h / 2 - 8);
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
     ctx.font = '11px sans-serif';
@@ -412,7 +412,7 @@ function drawTrace(ctx, layer, x, y, w, h) {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
     ctx.setLineDash([4, 4]);
     ctx.strokeRect(x, y, w, h);
-    ctx.fillText('🖼 Loading trace underlay…', x + 10, y + 20);
+    ctx.fillText('Loading trace underlay…', x + 10, y + 20);
   }
   ctx.restore();
 }
@@ -471,7 +471,7 @@ function drawShortsGuide(ctx, W, H) {
 
 function drawSnapGuides(ctx, guides, W, H) {
   ctx.save();
-  ctx.strokeStyle = '#f08a3c';
+  ctx.strokeStyle = '#d4af37';
   ctx.lineWidth = 1;
   ctx.setLineDash([2, 2]);
 
@@ -501,20 +501,20 @@ function drawSelectionHandles(ctx, layer, W, H) {
   ctx.translate(-cx, -cy);
 
   // Selection outline
-  ctx.strokeStyle = '#f08a3c';
+  ctx.strokeStyle = '#d4af37';
   ctx.lineWidth = 1.5;
   ctx.setLineDash([]);
   ctx.strokeRect(x, y, w, h);
 
   // Rotate stalk line
-  ctx.strokeStyle = '#f08a3c';
+  ctx.strokeStyle = '#d4af37';
   ctx.beginPath();
   ctx.moveTo(cx, y);
   ctx.lineTo(cx, y - 24);
   ctx.stroke();
 
   // Rotate handle circle
-  ctx.fillStyle = '#f08a3c';
+  ctx.fillStyle = '#d4af37';
   ctx.beginPath();
   ctx.arc(cx, y - 24, 5, 0, Math.PI * 2);
   ctx.fill();
@@ -531,7 +531,7 @@ function drawSelectionHandles(ctx, layer, W, H) {
   ];
 
   ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#f08a3c';
+  ctx.strokeStyle = '#d4af37';
   ctx.lineWidth = 1.5;
 
   for (const [hx, hy] of handleCoords) {

@@ -14,6 +14,7 @@ import { ramHogsNow, ramNote } from './ramhogs.js';
 import { vhDir, list as listNotes, update as updateNote } from './notes.js';
 import { DATA_DIR, HUB_DIR, readJson, writeJson, run, TOOLS, now, pLimit, refersToHub, isInside } from './util.js';
 import { audioOf } from './live.js';
+import { exportEdit, read as readEdit, lengthOf as editLength } from './edit.js';
 import { ENCODERS, LABELS, PROBE_ORDER, encoderEnv } from './encoders.js';
 import { killTree, shellCommand, renderSpawnOptions, findBrowser } from './platform.js';
 
@@ -78,7 +79,8 @@ export async function create(body) {
   const p = project(body.project); if (!p) throw Object.assign(new Error('Project not found: ' + body.project), { code: 404 });
   const rc = await recipe(p);
   const mode = body.mode || 'partial';
-  if (!['partial', 'full', 'preview', 'command'].includes(mode)) throw Object.assign(new Error('mode: partial | full | preview | command'), { code: 400 });
+  if (!['partial', 'full', 'preview', 'command', 'edit'].includes(mode)) throw Object.assign(new Error('mode: partial | full | preview | command | edit'), { code: 400 });
+  if (mode === 'edit' && !editLength(readEdit(p))) throw Object.assign(new Error('The edit timeline is empty: add clips on the Edit page first.'), { code: 400 });
   const workers = +(body.workers ?? rc.workers ?? 1);
   if (!Number.isInteger(workers) || workers < 1 || workers > (p.studio ? 4 : 8)) throw Object.assign(new Error('Invalid number of render workers.'), { code: 400 });
   const job = { id: 'j' + Date.now().toString(36) + '-' + randomUUID().slice(0, 8), project: p.id, projectName: p.title || p.name, path: p.path, mode, state: 'queued', createdAt: now(), session: body.session || null, notes: body.notes || [], env: { ...rc.env, ...(body.env || {}) }, workers, progress: 0 };
@@ -225,6 +227,14 @@ async function runJob(job) {
   const versions = readJson(path.join(vhDir(p), 'versions.json'), []);
   const vN = Math.max(versions.reduce((m, v) => Math.max(m, v.v || 0), 0), maxNameVersion(p)) + 1;
 
+  // the Edit page's timeline (server/edit.js): one ffmpeg run, no render script
+  if (job.mode === 'edit') {
+    setPhase(job, 'render');
+    const out = await exportEdit(p, path.join(p.path, `${p.name}_v${vN}.mp4`), args => spawnLogged(job, TOOLS.ffmpeg, args, { cwd: p.path }));
+    assertActive(job); setPhase(job, 'register');
+    await register(p, job, out, vN, null);
+    return finish(p, job);
+  }
   if (job.mode === 'command') {
     setPhase(job, 'render');
     const command = shellCommand(job.cmd);

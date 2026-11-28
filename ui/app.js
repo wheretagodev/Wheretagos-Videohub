@@ -1,3 +1,5 @@
+import { editPage } from './edit.js';
+import { startIcons } from './icons.js';
 import { trashName, setSystemCapabilities, sameFolder } from './system.js';
 import { agentName, setAgentName } from './agent.js';
 // VideoHub UI: hash router + pages. No build step.
@@ -52,6 +54,7 @@ export const pill = (cls, text) => h('span', { class: 'pill ' + String(cls).repl
 
 // ---------- live data (SSE)
 let rendersCache = null; const renderSubs = new Set();
+startIcons();
 const es = new EventSource('/api/events');
 // VideoHub closes itself when unused; if this window outlived it, say how to bring it back (EventSource keeps retrying)
 let downTimer = null;
@@ -134,12 +137,12 @@ function updateLive() {
 }
 
 // ---------- router
-const pages = { outputs: outputsPage, projects: projectsPage, p: projectPage, review: reviewPage, renders: rendersPage, disk: diskPage, settings: settingsPage, thumbstudio: thumbnailStudioPage };
+const pages = { edit: editPage, outputs: outputsPage, projects: projectsPage, p: projectPage, review: reviewPage, renders: rendersPage, disk: diskPage, settings: settingsPage, thumbstudio: thumbnailStudioPage };
 let cleanup = null;
 async function render() {
   await agentReady;
   const [name = 'projects', ...args] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (name === 'p' || name === 'review' ? 'projects' : name)));
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (name === 'p' || name === 'review' || name === 'edit' ? 'projects' : name)));
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
   const main = $('#main'); main.innerHTML = '';
   const page = h('div', { class: 'page' }); main.append(page);
@@ -194,6 +197,10 @@ const state ={ q: '', status: '', family: '', root: '', sort: 'updated' };
 async function projectsPage(page) {
   const recent = outputsPanel({ compact: true });
   page.append(h('div', { class: 'row' }, h('h1', {}, 'Projects'), h('span', { class: 'spacer' }),
+    h('button', { class: 'primary', title: 'A new project for cutting videos, AI clips and music on a timeline', onclick: async () => {
+      const name = prompt('Name of the new edit'); if (!name) return;
+      try { const r = await api('/api/edit/new', { method: 'POST', body: { name } }); if (r.id) location.hash = `#/edit/${r.id}`; } catch (e) { toast(e.message, true); }
+    } }, '+ New edit'),
     h('button', { onclick: async () => { markUserScan(); await api('/api/scan', { method: 'POST' }); toast('Scan started…'); } }, 'Rescan')), recent.el);
   const data = await api('/api/projects');
   const ps = data.projects;
@@ -329,6 +336,7 @@ async function projectPage(page, id) {
     h('div', { class: 'row', style: { marginTop: '6px' } }, h('h1', {}, p.title), pill('fam', FAMILY[p.family] || p.family), h('span', { class: 'spacer' }),
       latest ? h('button', { class: 'primary', onclick: () => location.hash = `#/review/${id}/${encodeURIComponent(latest.rel)}` }, 'Review') : null,
       liveBtn,
+      h('button', { title: 'Cut videos (MP4, MOV), AI clips, pictures, music and titles on a timeline', onclick: () => location.hash = `#/edit/${id}` }, '✂ Edit'),
       h('button', { title: 'Thumbnails for this project (Thumbnail Studio)', onclick: () => openProjectThumbnail(p) }, '🖼 Thumbnail'),
       h('button', { title: p.path, onclick: () => openFolder(id) }, '📂 Open folder'),
       latest ? h('button', { title: 'Write an OpenTimelineIO timeline of the newest video, with scenes and notes as markers, for DaVinci Resolve (File > Import > Timeline) into the export folder', onclick: () => api(`/api/project/${id}/export-resolve`, { method: 'POST', body: { reveal: true } }).then(r => toast(`Exported for Resolve: ${r.markers} markers → ${r.otio}`)).catch(e => toast(e.message, true)) }, '🎞 Export for Resolve') : null,

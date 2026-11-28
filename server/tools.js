@@ -189,7 +189,7 @@ export const TOOLS = {
     description: 'Put a render in VideoHub\'s queue (one render at a time on this computer; CPU/RAM protection on when the agent is installed). Only when the user asked for a render. mode "partial": only the chunks the notes/seconds/chunks touch are rendered again, the film is joined, the previous final\'s sound is put back, and a new version (…_vN.mp4) is saved with the changed ranges. "full": the whole film. "preview": PREVIEW=1 (projects that support it). "command": your own command (cmd) + output file; the user has to approve it in VideoHub before it runs. wait=true waits until it ends (at most ~9 min). Options: workers (parallel workers / Chrome copies for 3D), env.FPS (if the script reads FPS, full only), env.CODEC (3D: x264|nvenc|amf); what a project supports: GET /api/project/<id>/render-options.',
     schema: {
       project: z.string().optional(),
-      mode: z.enum(['partial', 'full', 'preview', 'command']).optional(),
+      mode: z.enum(['partial', 'full', 'preview', 'command', 'edit']).optional().describe('edit: export the Edit page timeline'),
       notes: z.array(z.number()).optional().describe('Note numbers (partial)'),
       seconds: z.array(z.tuple([z.number(), z.number()])).optional().describe('[[start,end]] in seconds (partial)'),
       chunks: z.array(z.number()).optional().describe('Chunk numbers (partial)'),

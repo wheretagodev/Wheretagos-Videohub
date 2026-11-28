@@ -18,6 +18,7 @@ frames, draws on them and leaves notes, and where renders are queued one at a ti
 | `hub_project({project?, set?})` | Find the project (folder / name / id; default: the working folder): status, versions, open notes, render recipe. `set` saves `title`, `status`, `render` (`env.DUR`, `workers`, `mux`). |
 | `hub_notes({project?})` | The user's open notes: time, frame, chunks, text, picture paths. Marks them "claude". |
 | `hub_note_update({id, status:"fixed", reply})` | After fixing a note; reply = one sentence of what changed. Several at once: `many:[{id, reply}]`. |
+| Edit page | Real footage: the user cuts MP4/MOV, AI clips, pictures, music and titles on a timeline (`.videohub/edit.json`, files in `<project>/media`). Put AI-generated clips for a project into its `media/` folder so they show up there. Export only when asked: `hub_render({project, mode:"edit", wait:true})`. |
 | `hub_export_resolve({project?})` | The newest video as a DaVinci Resolve timeline (`export/<name>.otio`) with scenes + notes as markers (+ a marker EDL). Only when the user wants to finish in Resolve. |
 | `hub_render({mode, notes?, seconds?, chunks?, wait:true})` | Queue a render — only when the user asked for one. `partial` re-renders only the chunks the notes touch. |
 | `hub_job({id, wait:true})` | Wait for / check a render. |

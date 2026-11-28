@@ -113,7 +113,7 @@ function roleOf(o) {
 // become the project's last video, the name of the next version or the sound source of a partial render.
 // A voiced file is a "clip" when it is under half the film's length, sits in a test folder or is named like one —
 // unless VideoHub registered it as a version (versions.json), which is always a film.
-const CLIP_DIRS = /\\(qa|lookdev|tests?|tmp|temp|debug|bench|clips?|scratch|previews?|probe)\\/i;
+const CLIP_DIRS = /\\(qa|lookdev|tests?|tmp|temp|debug|bench|clips?|scratch|previews?|probe|media)\\/i;
 const CLIP_NAME = /(^|[_\-. ])(test|clip|qa|probe|bench|debug)([_\-. \d]|$)/i;
 function markClips(outs, filmDur, registered) {
   for (const o of outs) {

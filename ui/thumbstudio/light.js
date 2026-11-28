@@ -49,7 +49,7 @@ export function drawLightGizmo(ctx, light, W, H) {
   ctx.font = '14px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('☀', x, y);
+  ctx.fillText('☼', x, y);
 
   ctx.restore();
 }

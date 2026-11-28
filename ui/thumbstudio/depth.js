@@ -54,7 +54,7 @@ export function createDepthPanel(brief, { onLayerDepthChange, onSelectLayer }) {
     ctx.font = '14px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('📷◁', leftPad / 2, H / 2);
+    ctx.fillText('◁', leftPad / 2, H / 2);
 
     // Shaded DoF cone if focusLayer is set
     const focusLayer = (brief.layers || []).find(l => l.id === brief.camera?.focusLayer);
@@ -65,7 +65,7 @@ export function createDepthPanel(brief, { onLayerDepthChange, onSelectLayer }) {
       ctx.fillStyle = 'rgba(240, 138, 60, 0.15)';
       ctx.fillRect(Math.max(leftPad, focusX - dofRadius), 0, dofRadius * 2, H);
 
-      ctx.strokeStyle = '#f08a3c';
+      ctx.strokeStyle = '#d4af37';
       ctx.setLineDash([2, 2]);
       ctx.strokeRect(focusX - dofRadius, 0, dofRadius * 2, H);
       ctx.setLineDash([]);
@@ -93,7 +93,7 @@ export function createDepthPanel(brief, { onLayerDepthChange, onSelectLayer }) {
 
       // Focus layer ring
       if (focusLayer && focusLayer.id === l.id) {
-        ctx.fillStyle = '#f08a3c';
+        ctx.fillStyle = '#d4af37';
         ctx.beginPath();
         ctx.arc(barX, topY - 5, 4, 0, Math.PI * 2);
         ctx.fill();
