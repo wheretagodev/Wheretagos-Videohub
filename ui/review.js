@@ -48,7 +48,7 @@ const HELP = [
   ['M / S (in the row header)', 'mute / solo the channel (playback only; renders are unaffected)'], ['% (in the row header)', 'level: drag ±1% (Shift: fine) · scroll ±5% · double-click: value in the film'],
   ['Alt + ← / →', 'move the selected sound by 1 frame (Shift: 10 frames)'], ['Delete', 'delete the selected sound (click the timeline first)'], ['Alt + drag', 'drag a copy of the added sound'],
   ['V P A R E T M X', 'cursor, pen, arrow, box, circle, text, marker, eraser'], ['Ctrl+Z / Ctrl+Y', 'undo / redo (newest change first: drawing, sound, scene, 2D)'], ['Esc', 'return to cursor · close an empty draft (Cancel discards a note with drawings)'],
-  ['+ / − / 0 / 1', 'zoom in / zoom out / fit / 100%'], ['Space + drag', 'pan while zoomed in'], ['Ctrl + scroll', 'zoom the video or timeline (scrolling the ruler also zooms)'], ['F', 'fullscreen'], ['U', 'mute / unmute'], ['C', 'show narration text below the video'], ['Y / B', 'during a fix check: approve / before ⇄ after'], ['? or H', 'this list'],
+  ['+ / − / 0 / 1', 'zoom in / zoom out / fit / 100%'], ['Space + drag', 'pan while zoomed in'], ['Ctrl + scroll', 'zoom the video or timeline (scrolling the ruler also zooms)'], ['F', 'fullscreen'], ['W', 'safe zones: where the TikTok / Reels / Shorts UI covers the picture'], ['U', 'mute / unmute'], ['C', 'show narration text below the video'], ['Y / B', 'during a fix check: approve / before ⇄ after'], ['? or H', 'this list'],
 ];
 
 export async function reviewPage(page, id, relArg = '') {
@@ -200,7 +200,8 @@ export async function reviewPage(page, id, relArg = '') {
   const zoomCtl = h('div', { class: 'rv2-zoomctl' },
     h('button', { class: 'ghost', title: 'Zoom out (−)', onclick: () => zoomBy(1 / 1.5) }, svg('zout', 16)), zoomPct,
     h('button', { class: 'ghost', title: 'Zoom in (+)', onclick: () => zoomBy(1.5) }, svg('zin', 16)),
-    h('button', { class: 'ghost', title: 'Fit (0)', onclick: () => zoomFit() }, svg('fit', 16)));
+    h('button', { class: 'ghost', title: 'Fit (0)', onclick: () => zoomFit() }, svg('fit', 16)),
+    h('button', { class: 'ghost sz-btn', title: 'Safe zones: show where the TikTok / Reels / Shorts UI covers the picture (W)', onclick: () => toggleSafe() }, '▦'));
   function refreshTools() {
     for (const [k, b] of Object.entries(toolBtns)) b.classList.toggle('on', S.tool === k);
     for (const box of [tools, stylePop]) {
@@ -223,7 +224,11 @@ export async function reviewPage(page, id, relArg = '') {
   const tagA = h('span', { class: 'tag', hidden: true }), tagB = h('span', { class: 'tag tagb', hidden: true });
   // check tour: the frame from when the note was written, laid over the current one ("before")
   const beforeImg = h('img', { class: 'beforeimg', hidden: true, alt: '' }), beforeTag = h('span', { class: 'tag beforetag', hidden: true }, 'BEFORE · when the note was written');
-  const frameA = h('div', { class: 'frame' }, liveSrc ? liveSrc.el : videoA, videoB, diffCv, beforeImg, ov, wipeHandle, tagA, tagB, beforeTag);
+  // platform UI guide (W): where TikTok/Reels/Shorts buttons and captions cover a 9:16 picture; title-safe box on 16:9
+  const safeEl = h('div', { class: 'safezones', hidden: localStorage.getItem('vh.safezones') !== '1', title: '' },
+    h('i', { class: 'sz-top' }, 'top bar'), h('i', { class: 'sz-right' }, 'buttons'), h('i', { class: 'sz-bottom' }, 'caption · username · sound'), h('i', { class: 'sz-title' }));
+  const toggleSafe = () => { safeEl.hidden = !safeEl.hidden; localStorage.setItem('vh.safezones', safeEl.hidden ? '0' : '1'); toast(safeEl.hidden ? 'Safe zones hidden' : 'Safe zones shown: shaded areas are covered by the app UI'); };
+  const frameA = h('div', { class: 'frame' }, liveSrc ? liveSrc.el : videoA, videoB, diffCv, beforeImg, ov, safeEl, wipeHandle, tagA, tagB, beforeTag);
   // move the camera / objects right in the live picture (pages with window.VH_EDIT), saved to tweaks.json
   // each editor's panel goes into its own side-panel tab (added on open, removed on close), unscaled by the picture zoom
   const edHost = (tid, label) => {
@@ -325,6 +330,7 @@ export async function reviewPage(page, id, relArg = '') {
     const s = Math.min((W - gap * (n - 1)) / n / vw, H / vh);
     fit = { w: Math.floor(vw * s), h: Math.floor(vh * s) };
     for (const f of [frameA, frameB]) { f.style.width = fit.w + 'px'; f.style.height = fit.h + 'px'; }
+    safeEl.classList.toggle('tall', vh > vw);
     if (liveSrc) liveSrc.fit(fit.w);
     zoomBox.style.width = (fit.w * n + gap * (n - 1)) + 'px'; zoomBox.style.height = fit.h + 'px';
     zoomBox.style.left = Math.max(0, (W - (fit.w * n + gap * (n - 1))) / 2) + 'px'; zoomBox.style.top = Math.max(0, (H - fit.h) / 2) + 'px';
@@ -1049,6 +1055,7 @@ export async function reviewPage(page, id, relArg = '') {
     if (lk === 'g') { e.preventDefault(); transport.focusTime(); return; }
     if (lk === 'f') { fullscreen(); return; }
     if (lk === 'u') { setMaster({ muted: !master().muted }); return; }
+    if (lk === 'w') { toggleSafe(); return; }
     if (k === '+' || k === '=') { zoomBy(1.5); return; }
     if (k === '-') { zoomBy(1 / 1.5); return; }
     if (k === '0') { zoomFit(); return; }

@@ -8,6 +8,17 @@ import { spawn } from 'node:child_process';
 import { HUB_DIR, DATA_DIR, readJson } from './util.js';
 import { NOTE_STATUSES, NOTE_STATUS_ALIASES, PROJECT_STATUSES, PROJECT_STATUS_ALIASES, noteStatus, projectStatus, isOpenNote, normalizeNote } from '../ui/values.js';
 
+// The user's house guides: <workspace>/guides/*.md (channel tone, style, rules). Only the names and first lines are
+// listed, so the agent reads just the guides a task needs instead of all of them.
+export function guideLines(workspace) {
+  if (!workspace) return '';
+  const dir = path.join(workspace, 'guides');
+  let files = []; try { files = fs.readdirSync(dir).filter(f => /\.md$/i.test(f)).sort(); } catch { }
+  if (!files.length) return `House guides: none yet (the user can keep .md guides in ${dir}).`;
+  const first = f => { try { return fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/).find(l => l.trim())?.replace(/^#+\s*/, '').slice(0, 120) || ''; } catch { return ''; } };
+  return [`House guides in ${dir}: read the ones that apply before building or fixing a film:`, ...files.map(f => `  - ${f}: ${first(f)}`)].join('\n');
+}
+
 // renders and versions made through these tools are labelled "Claude"; the tools never look at which chat called them
 const BY_AGENT = { title: (readJson(path.join(DATA_DIR, 'config.json'), {}) || {}).agentName || 'Claude' };
 const PORT = +process.env.VIDEOHUB_PORT || (readJson(path.join(DATA_DIR, 'config.json'), {}) || {}).port || 7788;   // env: talk to a test hub
@@ -84,7 +95,8 @@ export const TOOLS = {
       const films = (roots.find(r => r.type === 'container') || {}).path;
       return [
         `Workspace: ${c.workspace}`,
-        films ? `New films go in: ${films}\\<film-name>  (one folder per film; copy templates\\new-film from the VideoHub folder)` : 'No films folder is set: ask the user to add one in VideoHub > Settings > Folders.',
+        films ? `New films go in: ${films}\\<film-name>  (one folder per film; copy templates\\new-film from the VideoHub folder, or templates\\new-short for a 9:16 TikTok/Reels/Shorts video)` : 'No films folder is set: ask the user to add one in VideoHub > Settings > Folders.',
+        guideLines(c.workspace),
         `Finished renders are collected in: ${c.outputsDir}  (VideoHub links every render there by day; do not write there)`,
         `Sounds: ${c.soundLibDir}  ·  Thumbnails: ${c.thumbstudio?.globalDir}  ·  Archive: ${c.archiveDir}`,
         roots.length > 1 ? 'Other watched folders: ' + roots.filter(r => r.path !== films).map(r => `${r.path} (${r.type})`).join(', ') : '',
@@ -92,11 +104,20 @@ export const TOOLS = {
       ].filter(Boolean).join('\n');
     },
   },
+  hub_export_resolve: {
+    description: 'Export the film\'s newest rendered video for DaVinci Resolve: an OpenTimelineIO timeline (.otio, File > Import > Timeline) with the scenes and review notes as markers, plus a marker EDL (Timeline > Import > Timeline Markers from EDL), in <project>/export. Only when the user wants to finish the film in Resolve.',
+    schema: { project: z.string().optional().describe('project folder, name or id (default: the working folder)') },
+    run: async a => {
+      const p = await resolve(a.project);
+      const r = await call('POST', `/api/project/${p.id}/export-resolve`, {});
+      return `Exported for Resolve (${r.markers} markers):\n  timeline: ${r.otio}\n  markers:  ${r.edl}\n  video:    ${r.video}`;
+    },
+  },
   hub_project: {
     description: 'Find this project in VideoHub (project folder, name or id). Gives its status, versions, open notes and render recipe (DUR, chunk length). `set` saves title / status / render recipe; render.mux is an ffmpeg argument array with {video} and {out} placeholders.',
     schema: {
       project: z.string().optional().describe('Project folder, name or id. Default: the working folder.'),
-      set: z.object({ title: z.string().optional(), status: z.enum([...PROJECT_STATUSES, ...PROJECT_STATUS_ALIASES]).optional().describe('in-progress | review | revision | approved | published | archived | done'), render: z.object({ script: z.string().optional(), workers: z.number().optional(), env: z.record(z.string(), z.string()).optional(), mux: z.array(z.string()).optional() }).optional() }).optional(),
+      set: z.object({ title: z.string().optional(), status: z.enum([...PROJECT_STATUSES, ...PROJECT_STATUS_ALIASES]).optional().describe('in-progress | review | revision | approved | published | archived | done'), render: z.object({ script: z.string().optional(), workers: z.number().optional(), env: z.record(z.string(), z.string()).optional(), mux: z.array(z.string()).optional(), loudness: z.number().optional().describe('target loudness in LUFS for the sound VideoHub adds, e.g. -14 for TikTok/Reels/Shorts') }).optional() }).optional(),
     },
     run: async a => {
       let p = await resolve(a.project);
@@ -129,9 +150,13 @@ export const TOOLS = {
       if (!notes.length) return `No ${st === 'open' ? 'open ' : ''}notes on "${p.title}".`;
       if (a.take !== false) for (const n of notes) if (isOpen(n)) await call('POST', `/api/project/${p.id}/note/${n.id}`, { status: 'claude', by: 'claude' });
       const lines = [`"${p.title}" (${p.path}) — ${notes.length} note${notes.length === 1 ? '' : 's'}:`];
+      // the scene a note is in: the agent opens that scene's code instead of reading the whole film
+      const scenes = (await call('GET', `/api/project/${p.id}/scenes`).catch(() => null))?.scenes || [];
+      const sceneAt = t => scenes.find(s => t >= s.t0 && t < s.t1)?.name;
       for (const n of notes) {
         const fr = n.frames || (n.t2 != null && n.fps ? [Math.floor(n.t * n.fps + 1e-6), Math.floor(n.t2 * n.fps + 1e-6)] : null);
         lines.push(`#${n.id} [${n.status === 'reopened' ? 'STILL THERE (the previous fix did not work)' : n.status}] ${TC(n.t)}${n.t2 != null ? '–' + TC(n.t2) : ''}  ${fr ? `RANGE frames ${fr[0]}–${fr[1]}${n.frame != null && n.frame !== fr[0] ? ` (drawing on frame ${n.frame})` : ''}` : `frame ${n.frame ?? '?'}`}${n.chunks ? `  chunks ${n.chunks.join(',')}` : ''}  ${n.kind}${n.layer ? '  layer: ' + n.layer : ''}  ${n.file === '~live' ? 'LIVE PREVIEW (no render — fix the code, do not render)' : 'file: ' + (n.file || '?')}`);
+        const sc = sceneAt(n.at ?? n.t); if (sc) lines.push(`   scene: ${sc}`);
         if (n.text) lines.push(`   "${n.text}"`);
         if (n.say) lines.push(`   narration at that moment: «${n.say}»`);
         if (n.images?.crop) lines.push(`   close-up: ${n.images.crop}`);
@@ -148,9 +173,16 @@ export const TOOLS = {
   },
 
   hub_note_update: {
-    description: 'Save a note\'s status and a short reply (the user sees it in VideoHub). After fixing: status "fixed" + reply.',
-    schema: { project: z.string().optional(), id: z.number(), status: z.enum(['claude', 'fixed', 'open', ...NOTE_STATUS_ALIASES]).optional(), reply: z.string().optional() },
-    run: async a => { const p = await resolve(a.project); const n = await call('POST', `/api/project/${p.id}/note/${a.id}`, { status: a.status ? noteStatus(a.status) : undefined, reply: a.reply, by: 'claude' }); return `#${n.id} → ${n.status}${n.reply ? ' · ' + n.reply : ''}`; },
+    description: 'Save a note\'s status and a short reply (the user sees it in VideoHub). After fixing: status "fixed" + reply. Several notes at once: `many: [{id, reply}]` (one call instead of one per note).',
+    schema: { project: z.string().optional(), id: z.number().optional(), status: z.enum(['claude', 'fixed', 'open', ...NOTE_STATUS_ALIASES]).optional(), reply: z.string().optional(), many: z.array(z.object({ id: z.number(), status: z.enum(['claude', 'fixed', 'open', ...NOTE_STATUS_ALIASES]).optional(), reply: z.string().optional() })).optional().describe('several notes; each takes the top-level status when it has none (default "fixed")') },
+    run: async a => {
+      const p = await resolve(a.project);
+      const list = a.many?.length ? a.many.map(x => ({ ...x, status: x.status || a.status || 'fixed' })) : a.id != null ? [a] : [];
+      if (!list.length) throw new Error('Give id (one note) or many: [{id, reply}]');
+      const out = [];
+      for (const x of list) { const n = await call('POST', `/api/project/${p.id}/note/${x.id}`, { status: x.status ? noteStatus(x.status) : undefined, reply: x.reply, by: 'claude' }); out.push(`#${n.id} → ${n.status}${n.reply ? ' · ' + n.reply : ''}`); }
+      return out.join('\n');
+    },
   },
 
   hub_render: {

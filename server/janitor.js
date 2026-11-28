@@ -90,7 +90,7 @@ export async function findCandidates(force = false) {
   return inflight;
 }
 async function computeCandidates() {
-  const cfg = config(), out = [];
+  const cfg = config(), out = [], rc = new Map();   // realpath answers for this pass only (isInside)
   const globalThumb = norm(cfg.thumbstudio?.globalDir || '');
   const isThumbnailItem = targetPath => {
     const res = norm(targetPath);
@@ -104,7 +104,7 @@ async function computeCandidates() {
     const p = c.project && index().projects.find(p => p.id === c.project);
     const keep = p ? (p.outputs || []).filter(o => o.rel === p.latest || o.role === 'final' || o.role === 'web').map(o => o.path) : [];
     if (p && c.action === 'archive' && p.outputs.some(o => o.rel === p.latest && norm(o.path) === norm(c.path))) return;
-    if (c.action !== 'archive' && keep.some(f => c.dir ? isInside(f, c.path) : norm(f) === norm(c.path))) return;
+    if (c.action !== 'archive' && keep.some(f => c.dir ? isInside(f, c.path, rc) : norm(f) === norm(c.path))) return;
     const k = norm(c.path); if (paths.has(k) || !exists(c.path)) return;   // a silent render is also a byte duplicate: list it once
     paths.add(k); out.push({ id: cid(c.action + norm(c.path)), checked: true, ...c });
   };
@@ -118,7 +118,7 @@ async function computeCandidates() {
       add({ rule: 'silent', preset: 'safe', project: p.id, projectName: p.name, path: o.path, size: o.size, action: 'recycle', reason: `Silent intermediate render; the same video is in "${o.coveredBy}" with audio.` });
     // 7. previews older than the newest final
     const newestFinal = Math.max(0, ...p.outputs.filter(o => o.role === 'final').map(o => o.mtime));
-    const inQa = f => QA_DIRS.some(d => isInside(f, path.join(p.path, d))) || isInside(f, path.join(p.path, 'render', 'preview'));   // handled with their folder
+    const inQa = f => QA_DIRS.some(d => isInside(f, path.join(p.path, d), rc)) || isInside(f, path.join(p.path, 'render', 'preview'), rc);   // handled with their folder
     for (const o of p.outputs) if (o.role === 'preview' && newestFinal && o.mtime < newestFinal && !inQa(o.path))
       add({ rule: 'preview', preset: 'safe', project: p.id, projectName: p.name, path: o.path, size: o.size, action: 'recycle', reason: 'Preview; a final render was made afterward.' });
     // 6. older versions of the same film -> archive (newest final and newest web stay)
@@ -228,7 +228,7 @@ async function computeCandidates() {
   // a file inside a folder that goes anyway is not counted twice
   const dirs = out.filter(c => c.dir && c.preset);
   skippedBusy = skipped;
-  return out.filter(c => !dirs.some(d => d !== c && isInside(c.path, d.path) && norm(c.path) !== norm(d.path)));
+  return out.filter(c => !dirs.some(d => d !== c && isInside(c.path, d.path, rc) && norm(c.path) !== norm(d.path)));
 }
 
 // per project: what the films take vs what the presets would free
@@ -321,7 +321,7 @@ async function runJob(ids) {
   let pick = all.filter(c => want.has(c.id) && !seen.has(norm(c.path)) && seen.add(norm(c.path)));
   // something inside a folder that is going anyway goes with it
   const dirs = pick.filter(c => c.dir).map(c => c.path);
-  pick = pick.filter(c => !dirs.some(d => d !== c.path && isInside(c.path, d)));
+  const rc = new Map(); pick = pick.filter(c => !dirs.some(d => d !== c.path && isInside(c.path, d, rc)));
   const missing = ids.length - all.filter(c => want.has(c.id)).length;
   job.total = pick.length; job.phase = 'cleanup'; emitJob(true);
   const res = (c, status, extra = {}) => { job.results.push({ path: c.path, project: c.projectName, rule: c.rule, size: c.size, status, ...extra }); job.done++; emitJob(); };

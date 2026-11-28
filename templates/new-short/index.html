@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New short</title>
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  /* the canvas keeps its fixed size (1080x1920); the page only scales it to fit when you open it in a browser */
+  canvas { display: block; height: 100vh; width: 56.25vh; max-width: 100vw; max-height: 177.78vw; margin: auto; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<!-- the narration's word timings (node make-words.js writes it); a <script>, not fetch(), so renders from file:// work -->
+<script src="voice/words.js"></script>
+<script src="film.js"></script>
+</body>
+</html>

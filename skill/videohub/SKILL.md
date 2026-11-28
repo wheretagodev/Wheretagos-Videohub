@@ -17,7 +17,8 @@ frames, draws on them and leaves notes, and where renders are queued one at a ti
 | `hub_workspace()` | Where this PC keeps its video work: the workspace, the films folder for new films, the outputs folder. Call it before creating a new film. |
 | `hub_project({project?, set?})` | Find the project (folder / name / id; default: the working folder): status, versions, open notes, render recipe. `set` saves `title`, `status`, `render` (`env.DUR`, `workers`, `mux`). |
 | `hub_notes({project?})` | The user's open notes: time, frame, chunks, text, picture paths. Marks them "claude". |
-| `hub_note_update({id, status:"fixed", reply})` | After fixing a note; reply = one sentence of what changed. |
+| `hub_note_update({id, status:"fixed", reply})` | After fixing a note; reply = one sentence of what changed. Several at once: `many:[{id, reply}]`. |
+| `hub_export_resolve({project?})` | The newest video as a DaVinci Resolve timeline (`export/<name>.otio`) with scenes + notes as markers (+ a marker EDL). Only when the user wants to finish in Resolve. |
 | `hub_render({mode, notes?, seconds?, chunks?, wait:true})` | Queue a render — only when the user asked for one. `partial` re-renders only the chunks the notes touch. |
 | `hub_job({id, wait:true})` | Wait for / check a render. |
 | `hub_register_version({file, changedRanges?, note?})` | Register a video made outside the queue. |
@@ -35,7 +36,13 @@ themselves when it is not running.
    when this chat runs in another folder: every film lives in the workspace, one folder per film, and nothing of one
    film goes into another film's folder. Finished renders are collected in `<workspace>/outputs` by VideoHub itself
    (`hub_project` on any folder tells you whether VideoHub sees it). Start from the template:
-   copy `{{VIDEOHUB_DIR}}/templates/new-film` (see its README) — or study `{{VIDEOHUB_DIR}}/examples/hello-film`.
+   copy `{{VIDEOHUB_DIR}}/templates/new-film` (see its README), or `{{VIDEOHUB_DIR}}/templates/new-short` for a 9:16
+   TikTok / Reels / Shorts video (1080×1920, word-by-word captions from `voice/words.js`, `SAFE` area) — or study
+   `{{VIDEOHUB_DIR}}/examples/hello-film`. `hub_workspace` also lists the user's **house guides**
+   (`<workspace>/guides/*.md`: channel tone, style rules): read the ones that apply before writing the film.
+   Keep tokens low on later fixes: past ~300 lines, split `film.js` into one file per scene (`scenes/<name>.js`, loaded
+   by `<script>` tags) so a note's `scene:` line tells you the one file to open; keep a short STATE.md (what the film
+   is, decisions, open questions) so a new chat reads that instead of the code.
 2. Follow the project contract (`{{VIDEOHUB_DIR}}/docs/PROJECT-CONTRACT.md`). The essentials:
    - the page defines `window.renderOut(t)`: draws second `t` **synchronously** on **fixed-size** canvases
      (e.g. 1920×1080), as a pure function of `t` (no `Date.now()`, no state between frames, no unseeded random);
@@ -48,6 +55,8 @@ themselves when it is not running.
 3. Save the film's length once: `hub_project({project, set:{title, status:"in-progress", render:{workers:2, env:{DUR:"<seconds>"}}}})`.
    If the sound is mastered with its own ffmpeg command, save it as `render.mux` (array of ffmpeg args with `{video}`
    and `{out}`); otherwise the queue puts `audio/mix.wav` (first render) or the previous final's sound under the picture.
+   For phone apps add `render:{loudness:-14}`: the queue levels that sound to −14 LUFS (`render` is merged, so this
+   keeps `env.DUR`).
 4. Check it yourself cheaply if you need to (a few stills: `node render.js snap 1 4.5 9`), never a full render.
 
 ## 2. It plays → open it in VideoHub and STOP
@@ -70,7 +79,7 @@ STATE.md / CLAUDE.md / README first.
    for every frame in it. `narration at that moment: «…»` is the sentence being spoken there — use it to find the shot.
 2. Fix the cause **in the code**. Notes marked `LIVE PREVIEW` need no render at all: the user's open preview reloads by
    itself when a file changes.
-3. `hub_note_update({project, id, status:"fixed", reply:"<one sentence>"})` for each note.
+3. `hub_note_update({project, many:[{id, reply:"<one sentence>"}, …]})`: every fixed note in one call.
 4. Tell the user in 1–2 sentences what changed and to check it in VideoHub. Do not re-review the whole film yourself.
 A note with status `reopened` ("STILL THERE") means your last fix did not work: read the user's new text and your
 previous reply before trying again.

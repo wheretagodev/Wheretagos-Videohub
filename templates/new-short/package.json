@@ -1,0 +1,7 @@
+{
+  "name": "new-short",
+  "private": true,
+  "type": "commonjs",
+  "scripts": { "render": "node render.js", "audio": "node make-audio.js", "words": "node make-words.js" },
+  "optionalDependencies": { "puppeteer-core": "^25.0.0" }
+}

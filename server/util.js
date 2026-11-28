@@ -46,8 +46,9 @@ function realNorm(p, cache) {
     cache.set(original, resolved); return resolved;
   }
 }
-export const isInside = (child, parent) => {
-  const cache = new Map(), c = realNorm(child, cache), p = realNorm(parent, cache);
+// `cache` may be shared by the checks of one pass (a loop over many paths); never keep it between passes
+export const isInside = (child, parent, cache = new Map()) => {
+  const c = realNorm(child, cache), p = realNorm(parent, cache);
   return c !== null && p !== null && (c === p || c.startsWith(p.endsWith(path.sep) ? p : p + path.sep));
 };
 // does a command line or path refer to a path inside this install? Never by folder name: films live in Documents\VideoHub\films

@@ -144,6 +144,9 @@ Saved as `<name>_preview_vN.mp4`.
 
 ### 4.4 Sound (mux)
 After joining, the queue lays the sound under the picture, in this order:
+`project.json` `render.loudness` (LUFS, e.g. `-14`) levels the sound the queue adds in steps 2 and 4 with ffmpeg's
+`loudnorm` (a `render.mux` recipe or a copied track is left as it is).
+
 1. `project.json` `render.mux` — your ffmpeg arguments with `{video}` and `{out}` (runs in the project folder);
 2. the mix VideoHub rebuilt itself (sound levels or clips added on the review timeline, see §5.3);
 3. the previous final's audio track, copied as is (only from a film about as long as the new picture);

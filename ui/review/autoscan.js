@@ -10,6 +10,7 @@ const KIND = {
   overlay: ['Text in front of 3D objects', '#ffb547'], acting: ['Character in default pose', '#ffb547'],
   flicker: ['Flicker', '#ffb547'], pop: ['One-frame pop', '#ffb547'],
   frozen: ['Frozen image', '#58a6ff'], hold: ['Still for 1.6 s+', '#58a6ff'],
+  hook: ['Slow opening', '#ffb547'],
   white: ['White / overexposed frame', '#d2a8ff'], black: ['Black frame', '#d2a8ff'], cut: ['Hard cut', '#8b949e'],
 };
 const TC = (s) => { const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r.toFixed(2).padStart(5, '0')}`; };
@@ -115,6 +116,9 @@ export function createAutoScan({ src, projectId, frame, panelHost, onOpen, onClo
         low = m < 0.35 ? low + 1 : 0; if (low === Math.round(1.6 * F)) flag('hold', res[k], 'No motion for 1.6 s');
       }
     }
+    // the first second decides whether a phone viewer swipes away: flag an opening where almost nothing moves
+    const opening = res.filter(r => r.f / F <= 1 && r.motion != null);
+    if (opening.length >= 3 && opening[0].f / F < 0.2 && Math.max(...opening.map(r => r.motion)) < 0.6) flag('hook', opening[0], 'almost no motion in the first second');
     const gap = Math.max(0.25, step / F * 1.5), ranges = [];
     for (const kind of Object.keys(KIND)) {
       for (const x of flags.filter((f) => f.kind === kind).sort((p, q) => p.t - q.t)) {

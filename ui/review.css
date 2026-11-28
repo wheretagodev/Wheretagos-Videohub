@@ -428,3 +428,13 @@
 .tl2-ms { width: 26px; height: 24px; font-size: 12px; border-radius: 6px; }
 .tl2-lvl { height: 24px; line-height: 22px; border-radius: 6px; }
 .tl2-hname { font-size: 12px; }
+
+/* safe zones (W): shaded = covered by the phone app's UI on a 1080x1920 picture (TikTok's are the largest of the three) */
+.safezones { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.safezones i { position: absolute; display: flex; align-items: center; justify-content: center; font: 600 11px var(--mono, monospace); font-style: normal; color: #fff; text-shadow: 0 1px 2px #000; background: rgba(255,60,90,.22); outline: 1px dashed rgba(255,90,110,.9); outline-offset: -1px; }
+.safezones .sz-top, .safezones .sz-right, .safezones .sz-bottom { display: none; }
+.safezones.tall .sz-top { display: flex; left: 0; right: 0; top: 0; height: 8.3%; }
+.safezones.tall .sz-right { display: flex; right: 0; width: 12.5%; top: 36%; bottom: 25%; writing-mode: vertical-rl; }
+.safezones.tall .sz-bottom { display: flex; left: 0; right: 0; bottom: 0; height: 25%; }
+.safezones .sz-title { left: 10%; right: 10%; top: 10%; bottom: 10%; background: none; }
+.safezones.tall .sz-title { display: none; }

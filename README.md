@@ -19,6 +19,13 @@ Ask your agent for a video. It builds a film as a web page that draws every fram
   render dialog with size/fps/workers/encoder, a copy to any folder, a desktop notification when available.
 - **Partial re-render** — a film rendered in 2-second chunks re-renders only the chunks your notes touched, joins the
   film again and saves `film_vN.mp4` with the changed ranges; **Watch only the changes** plays just those.
+- **Shorts** — a 9:16 template (`templates/new-short`) with word-by-word captions from the voice's timings, a
+  safe-zone overlay in the preview (**W**: what the TikTok / Reels / Shorts UI covers), a slow-opening check in
+  🔍 Scan, and loudness levelling on render (`render.loudness`, e.g. −14 LUFS).
+- **Export for Resolve** — the newest video as an OpenTimelineIO timeline with scenes and notes as markers (+ a marker
+  EDL), in the project's `export/` folder, to finish a film in DaVinci Resolve.
+- **House guides** — `.md` guides in `<workspace>/guides` (channel tone, style rules); `hub_workspace` lists them for
+  the agent.
 - **Render protection** (built in) — see below.
 - **Recent renders & outputs folder** — every finished render, newest first; each one also hard-linked into one
   outputs folder (a folder per day, no extra disk space).

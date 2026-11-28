@@ -23,6 +23,7 @@ import * as outputsApi from './outputs.js';
 import * as ciktilar from './ciktilar.js';
 import * as layersApi from './layers.js';
 import * as scenesApi from './scenes.js';
+import { exportResolve } from './resolve.js';
 import * as edit2d from './edit2d.js';
 import * as soundEdit from './soundedit.js';
 import * as tweaksApi from './tweaks.js';
@@ -143,9 +144,19 @@ route('GET', '/api/project/:id', async (req, url, { id }) => {
 route('POST', '/api/project/:id/meta', async (req, url, { id }) => {
   const p = project(id); if (!p) throw Object.assign(new Error('Project not found'), { code: 404 });
   const body = await readBody(req), file = projectMetaPath(p);
-  const meta = normalizeMeta({ ...readMeta(file, {}), ...body, updated: new Date().toISOString() });   // a Turkish status word is accepted too
+  const old = readMeta(file, {});
+  // render is merged, not replaced: saving workers alone must keep env.DUR (partial renders need it)
+  if (body.render && typeof body.render === 'object' && old.render) body.render = { ...old.render, ...body.render, env: { ...old.render.env, ...body.render.env } };
+  const meta = normalizeMeta({ ...old, ...body, updated: new Date().toISOString() });   // a Turkish status word is accepted too
   writeJson(file, meta);
   return await rescanProject(id).then(lite);
+});
+// "Export for Resolve": an .otio timeline + marker EDL of the newest video in <project>/export (server/resolve.js)
+route('POST', '/api/project/:id/export-resolve', async (req, url, { id }) => {
+  const p = project(id); if (!p) throw Object.assign(new Error('Project not found'), { code: 404 });
+  const b = await readBody(req), r = exportResolve(p, { scenes: scenesApi.scenesOf(p).scenes, notes: notesApi.list(p) });
+  if (b.reveal && !process.env.VIDEOHUB_NO_WINDOW) await reveal(r.otio, { select: true });
+  return r;
 });
 route('POST', '/api/project/:id/rescan', async (req, url, { id }) => lite(await rescanProject(id)));
 // a film with no video yet: the picture its live page drew (the card draws it and sends it here; X-Stale = code is newer)

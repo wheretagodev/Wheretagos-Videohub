@@ -331,6 +331,7 @@ async function projectPage(page, id) {
       liveBtn,
       h('button', { title: 'Thumbnails for this project (Thumbnail Studio)', onclick: () => openProjectThumbnail(p) }, '🖼 Thumbnail'),
       h('button', { title: p.path, onclick: () => openFolder(id) }, '📂 Open folder'),
+      latest ? h('button', { title: 'Write an OpenTimelineIO timeline of the newest video, with scenes and notes as markers, for DaVinci Resolve (File > Import > Timeline) into the export folder', onclick: () => api(`/api/project/${id}/export-resolve`, { method: 'POST', body: { reveal: true } }).then(r => toast(`Exported for Resolve: ${r.markers} markers → ${r.otio}`)).catch(e => toast(e.message, true)) }, '🎞 Export for Resolve') : null,
       h('button', { onclick: async () => { await api(`/api/project/${id}/rescan`, { method: 'POST' }); render(); } }, 'Rescan'),
       h('button', { class: 'ghost', title: `Remove from the list or send the folder to the ${trashName()}`, onclick: () => removeProject(p, () => { location.hash = '#/'; }) }, '🗑 Remove…'),
       h('span', { class: 'muted' }, 'Status'), statusSel),

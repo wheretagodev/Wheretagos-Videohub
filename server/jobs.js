@@ -314,10 +314,12 @@ async function withAudio(p, video, out, rc = {}, job) {
   // VideoHub rebuilt the film's mix (sound levels / added clips from the timeline, server/sound.js): that mix is the
   // film's sound now. Copying the last film's track (below) would silently drop those edits (a real bug: "Apply to film"
   // never reached a render without a mux recipe).
+  // render.loudness (LUFS, e.g. -14 for phone apps): level the added sound; loudnorm resamples, so set 48 kHz back
+  const lufs = +meta.render?.loudness, loud = Number.isFinite(lufs) && lufs < 0 && lufs >= -40 ? ['-af', `loudnorm=I=${lufs}:TP=-1.5:LRA=11`, '-ar', '48000'] : [];
   const en = [job?.env?.FILMLANG, job?.env?.LANG].some(v => String(v || '').toLowerCase() === 'en');
   const edited = en ? null : editedMix(p); // Timeline edits may belong to the default-language mix.
   if (edited) {
-    const r = await spawnLogged(job, TOOLS.ffmpeg, ['-v', 'error', '-y', '-i', video, '-i', edited, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-shortest', '-movflags', '+faststart', out]);
+    const r = await spawnLogged(job, TOOLS.ffmpeg, ['-v', 'error', '-y', '-i', video, '-i', edited, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', ...loud, '-c:a', 'aac', '-b:a', '320k', '-shortest', '-movflags', '+faststart', out]);
     assertActive(job);
     if (r.code !== 0) throw new Error('Adding the sound (edited mix) failed: ' + r.stderr.slice(0, 300));
     return out;
@@ -328,7 +330,7 @@ async function withAudio(p, video, out, rc = {}, job) {
   const own = en ? ['audio/mix_en.wav', 'audio/mix_en.mp3', 'mix_en.wav'].map(f => path.join(p.path, f)).find(f => fs.existsSync(f)) : audioOf(p, meta);
   if (en && !own) throw new Error('No audio/mix_en.wav for this English render; the film\'s other-language sound was not used.');
   if (own && /\.(wav|mp3|m4a|aac|flac|ogg)$/i.test(own) && fs.existsSync(own)) {
-    const r0 = await spawnLogged(job, TOOLS.ffmpeg, ['-v', 'error', '-y', '-i', video, '-i', own, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '320k', '-shortest', '-movflags', '+faststart', out]);
+    const r0 = await spawnLogged(job, TOOLS.ffmpeg, ['-v', 'error', '-y', '-i', video, '-i', own, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', ...loud, '-c:a', 'aac', '-b:a', '320k', '-shortest', '-movflags', '+faststart', out]);
     assertActive(job);
     if (r0.code !== 0) throw new Error('Adding the sound (' + path.basename(own) + ') failed: ' + r0.stderr.slice(0, 300));
     return out;
