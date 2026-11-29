@@ -34,7 +34,7 @@ Ask your agent for a video. It builds a film as a web page that draws every fram
   🔍 Scan, and loudness levelling on render (`render.loudness`, e.g. −14 LUFS).
 - **Export for Resolve** — the newest video as an OpenTimelineIO timeline with scenes and notes as markers (+ a marker
   EDL), in the project's `export/` folder, to finish a film in DaVinci Resolve.
-- **House guides** — `.md` guides in `<workspace>/guides` (channel tone, style rules); `hub_workspace` lists them for
+- **House guides** — the Obsidian **Style Vault** in `<workspace>/Style Vault` (quality bar, styles, craft notes; older `<workspace>/guides` still works); `hub_workspace` lists them for
   the agent.
 - **Render protection** (built in) — see below.
 - **Recent renders & outputs folder** — every finished render, newest first; each one also hard-linked into one

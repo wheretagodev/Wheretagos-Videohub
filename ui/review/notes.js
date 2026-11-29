@@ -57,7 +57,7 @@ export function createNotesPanel(ctx) {
     draftsBox.hidden = !drafts.length;
     draftsBox.replaceChildren();
     if (!drafts.length) return;
-    draftsBox.append(h('b', {}, `Unsaved drafts (${drafts.length})`));
+    draftsBox.append(h('b', {}, `Unsaved drafts (${drafts.length})`), h('button', { class: 'primary', title: 'Save every unsaved draft (and the open one) as notes', onclick: () => ctx.saveAllDrafts() }, 'Save all'));
     for (const entry of drafts) draftsBox.append(h('button', {
       class: 'ghost',
       title: 'Open this draft and return to its frame',

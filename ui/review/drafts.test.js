@@ -224,6 +224,8 @@ test('the real notes composer writes to the switched draft and its shelf exposes
   panel.renderDrafts();
   const shelf = find(panel.el, el => el.class === 'rv2-drafts');
   assert.equal(shelf.hidden, false);
-  find(shelf, el => el.tag === 'button').onclick();
+  find(shelf, el => el.tag === 'button' && el.class === 'ghost').onclick();
   assert.equal(restored, entry);
+  // the shelf also offers one button that saves every draft
+  assert.ok(find(shelf, el => el.tag === 'button' && el.class === 'primary'), 'Save all button');
 });

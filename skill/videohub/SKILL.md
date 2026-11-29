@@ -40,7 +40,7 @@ themselves when it is not running.
    copy `{{VIDEOHUB_DIR}}/templates/new-film` (see its README), or `{{VIDEOHUB_DIR}}/templates/new-short` for a 9:16
    TikTok / Reels / Shorts video (1080×1920, word-by-word captions from `voice/words.js`, `SAFE` area) — or study
    `{{VIDEOHUB_DIR}}/examples/hello-film`. `hub_workspace` also lists the user's **house guides**
-   (`<workspace>/guides/*.md`: channel tone, style rules): read the ones that apply before writing the film.
+   (the Obsidian **Style Vault**, `<workspace>/Style Vault`: quality bar, styles, craft, formats): read Home.md and the notes that apply before writing the film; they override the templates' default look.
    Keep tokens low on later fixes: past ~300 lines, split `film.js` into one file per scene (`scenes/<name>.js`, loaded
    by `<script>` tags) so a note's `scene:` line tells you the one file to open; keep a short STATE.md (what the film
    is, decisions, open questions) so a new chat reads that instead of the code.

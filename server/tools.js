@@ -8,12 +8,13 @@ import { spawn } from 'node:child_process';
 import { HUB_DIR, DATA_DIR, readJson } from './util.js';
 import { NOTE_STATUSES, NOTE_STATUS_ALIASES, PROJECT_STATUSES, PROJECT_STATUS_ALIASES, noteStatus, projectStatus, isOpenNote, normalizeNote } from '../ui/values.js';
 
-// The user's house guides: <workspace>/guides/*.md (channel tone, style, rules). Only the names and first lines are
-// listed, so the agent reads just the guides a task needs instead of all of them.
+// The user's house guides: the Obsidian vault <workspace>/Style Vault (or the older <workspace>/guides), any .md in it
+// or its folders (not .obsidian). Only the names and first lines are listed, so the agent reads just the guides a task
+// needs instead of all of them.
 export function guideLines(workspace) {
   if (!workspace) return '';
-  const dir = path.join(workspace, 'guides');
-  let files = []; try { files = fs.readdirSync(dir).filter(f => /\.md$/i.test(f)).sort(); } catch { }
+  const dir = ['Style Vault', 'guides'].map(d => path.join(workspace, d)).find(d => fs.existsSync(d)) || path.join(workspace, 'Style Vault');
+  let files = []; try { files = fs.readdirSync(dir, { recursive: true }).filter(f => /\.md$/i.test(f) && !f.split(/[\\/]/).some(p => p.startsWith('.'))).sort(); } catch { }
   if (!files.length) return `House guides: none yet (the user can keep .md guides in ${dir}).`;
   const first = f => { try { return fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/).find(l => l.trim())?.replace(/^#+\s*/, '').slice(0, 120) || ''; } catch { return ''; } };
   return [`House guides in ${dir}: read the ones that apply before building or fixing a film:`, ...files.map(f => `  - ${f}: ${first(f)}`)].join('\n');

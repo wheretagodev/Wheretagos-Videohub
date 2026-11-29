@@ -13,7 +13,7 @@ import { createView } from './tlview.js';
 import { ls } from './dock.js';
 import { buildRows, tickSpec, fmtTick, clipLen, assignLane, findDragSnap, snapEdgeTime, edgeScrollStep } from './tracks.js';
 
-const STATUS_COLOR = { 'open': '#e6c14d', claude: '#d4af37', 'fixed': '#46c480', 'approved': '#3a7d58', 'reopened': '#e85454' };
+const STATUS_COLOR = { 'open': '#e6c14d', claude: '#d4af37', 'fixed': '#46c480', 'approved': '#7a7a7a', 'reopened': '#e85454' };
 const RULER = 24, PLAY = '#ff5c6c', ROWS_KEY = 'vh-tl-rows';
 const HINT = 'Ctrl+wheel: zoom · Shift+wheel: pan · wheel on ruler: zoom · double-click: whole film';
 // scene lane colours (cycled); a scene's set name keeps its colour when the film comes back to it

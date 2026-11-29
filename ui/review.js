@@ -48,7 +48,7 @@ const HELP = [
   ['M / S (in the row header)', 'mute / solo the channel (playback only; renders are unaffected)'], ['% (in the row header)', 'level: drag ±1% (Shift: fine) · scroll ±5% · double-click: value in the film'],
   ['Alt + ← / →', 'move the selected sound by 1 frame (Shift: 10 frames)'], ['Delete', 'delete the selected sound (click the timeline first)'], ['Alt + drag', 'drag a copy of the added sound'],
   ['V P A R E T M X', 'cursor, pen, arrow, box, circle, text, marker, eraser'], ['Ctrl+Z / Ctrl+Y', 'undo / redo (newest change first: drawing, sound, scene, 2D)'], ['Esc', 'return to cursor · close an empty draft (Cancel discards a note with drawings)'],
-  ['+ / − / 0 / 1', 'zoom in / zoom out / fit / 100%'], ['Space + drag', 'pan while zoomed in'], ['Ctrl + scroll', 'zoom the video or timeline (scrolling the ruler also zooms)'], ['F', 'fullscreen'], ['W', 'safe zones: where the TikTok / Reels / Shorts UI covers the picture'], ['U', 'mute / unmute'], ['C', 'show narration text below the video'], ['Y / B', 'during a fix check: approve / before ⇄ after'], ['? or H', 'this list'],
+  ['+ / − / 0 / 1', 'zoom in / zoom out / fit / 100%'], ['Space + drag', 'pan while zoomed in'], ['Ctrl + scroll', 'zoom the video or timeline (scrolling the ruler also zooms)'], ['F', 'fullscreen video (Shift+F: whole editor)'], ['Delete', 'delete the selected note (Ctrl+Z brings it back)'], ['drag a note mark', 'move it aside on screen (the saved note stays put)'], ['W', 'safe zones: where the TikTok / Reels / Shorts UI covers the picture'], ['U', 'mute / unmute'], ['C', 'show narration text below the video'], ['Y / B', 'during a fix check: approve / before ⇄ after'], ['? or H', 'this list'],
 ];
 
 export async function reviewPage(page, id, relArg = '') {
@@ -87,7 +87,7 @@ export async function reviewPage(page, id, relArg = '') {
   const pushTag = tag => { undoOrder.push(tag); if (undoOrder.length > 400) undoOrder.shift(); redoOrder = []; };
   const dropLastTag = tag => { const i = undoOrder.lastIndexOf(tag); if (i >= 0) undoOrder.splice(i, 1); };   // an editor's own ↶ button undid its newest step
   const dropTags = tag => { undoOrder = undoOrder.filter(t => t !== tag); redoOrder = redoOrder.filter(t => t !== tag); };
-  const undoDomains = () => ({ draw: { undo: () => undo(), redo: () => redo() }, clips: soundEd && { undo: () => soundEd.undo(), redo: () => soundEd.redo() }, sound: mixer && { undo: () => mixer.undo(), redo: () => mixer.redo() }, scene: sceneEd && { undo: () => sceneEd.undo() }, '2d': edit2d && { undo: () => edit2d.undo() } });
+  const undoDomains = () => ({ draw: { undo: () => undo(), redo: () => redo() }, clips: soundEd && { undo: () => soundEd.undo(), redo: () => soundEd.redo() }, sound: mixer && { undo: () => mixer.undo(), redo: () => mixer.redo() }, scene: sceneEd && { undo: () => sceneEd.undo() }, '2d': edit2d && { undo: () => edit2d.undo() }, note: { undo: () => undoDelete() } });
   function routeUndo() {
     const D = undoDomains();
     while (undoOrder.length) { const tag = undoOrder.pop(); if (D[tag]?.undo()) { if (D[tag].redo) redoOrder.push(tag); return; } }
@@ -130,6 +130,8 @@ export async function reviewPage(page, id, relArg = '') {
   }
   if (cur?.path) api('/api/outputs/seen', { method: 'POST', body: { path: cur.path } }).then(r => window.__vhNewCount?.(r.unseen)).catch(() => { });   // "new" → seen
   let notes = p.notes || [];
+  const deleting = new Map(), deleteOrder = [];   // notes deleted with the keyboard, still undoable (id → timer)
+  const liveNotes = () => deleting.size ? notes.filter(n => !deleting.has(n.id)) : notes;
   const fps = () => cur.fps || p.render?.fps || 30;
   const chunkSec = () => p.render?.chunkSec || null;
   const versionInfo = () => (p.versionsLog || []).find(v => v.file === cur.rel) || null;
@@ -260,7 +262,7 @@ export async function reviewPage(page, id, relArg = '') {
 
   // timeline (built before the transport: the transport's zoom controls drive the timeline's view)
   let layerLabels = [], soundEd = null;   // sound layer names (set once loaded), added sounds
-  const timeline = createTimeline({ overlayHost: () => rv2, live: !!liveSrc, pause: () => { if (shuttle.speed()) shuttle.stop(); else { videoA.pause(); videoB.pause(); } }, needPeaks: src => loadWave(src, p.path + '/' + src, false), layerOn: lid => mixer ? mixer.audible(lid) : true, dur: () => dur(), time: () => liveSrc?.displayedTime ?? videoA.currentTime, fps, chunkSec, notes: () => notes, selected: () => S.selected, range: () => S.range, loopOn: () => S.loopOn, setRange: (a, b) => setRange(a, b), changed: () => versionInfo()?.changedRanges, seek: t => seek(t), selectNote: nid => selectNote(nid), onDrop: d => soundEd?.dropAdd(d) });
+  const timeline = createTimeline({ overlayHost: () => rv2, live: !!liveSrc, pause: () => { if (shuttle.speed()) shuttle.stop(); else { videoA.pause(); videoB.pause(); } }, needPeaks: src => loadWave(src, p.path + '/' + src, false), layerOn: lid => mixer ? mixer.audible(lid) : true, dur: () => dur(), time: () => liveSrc?.displayedTime ?? videoA.currentTime, fps, chunkSec, notes: liveNotes, selected: () => S.selected, range: () => S.range, loopOn: () => S.loopOn, setRange: (a, b) => setRange(a, b), changed: () => versionInfo()?.changedRanges, seek: t => seek(t), selectNote: nid => selectNote(nid), onDrop: d => soundEd?.dropAdd(d) });
 
   // transport: one row (ui/review/transport.js); nothing in this ctx is called while it is built
   let trData = null, ccOn = false; try { ccOn = localStorage.getItem('vh-cc') === '1'; } catch { }
@@ -283,10 +285,10 @@ export async function reviewPage(page, id, relArg = '') {
   });
   const notesPanel = createNotesPanel({
     layers: () => layerLabels,
-    projectId: id, notes: () => notes, file: () => cur.rel, seek: t => seek(t), selectNote: nid => selectNote(nid), selected: () => S.selected,
+    projectId: id, notes: liveNotes, file: () => cur.rel, seek: t => seek(t), selectNote: nid => selectNote(nid), selected: () => S.selected,
     fps, chunkSec, dur: () => dur(), time: () => videoA.currentTime, draft: () => S.draft, atDraft: () => S.draft && S.frame === S.draft.frame,
     parkedDrafts: () => S.parkedDrafts, restoreDraft: entry => restoreDraft(entry),
-    gotoDraft: () => S.draft && seekFrame(S.draft.frame), cancelDraft: () => cancelDraft(), saveDraft: () => saveDraft(),
+    gotoDraft: () => S.draft && seekFrame(S.draft.frame), cancelDraft: () => cancelDraft(), saveDraft: () => saveDraft(), saveAllDrafts: () => saveAllDrafts(),
     startTour: () => startTour(),
     liveCapture: liveSrc ? (a, b) => ({ start: liveSrc.capture((a + 0.5) / fps()), end: liveSrc.capture((b + 0.5) / fps()) }) : null,
     range: () => S.range, rangeOk: () => rangeOk(), setRange: (a, b) => setRange(a, b), frame: () => S.frame, parseFrame: v => parseFrame(v), playRange: n => playRange(n),
@@ -360,7 +362,7 @@ export async function reviewPage(page, id, relArg = '') {
   const toastEl = document.getElementById('toast');
   const onFs = () => {
     if (!toastEl) return;
-    if (document.fullscreenElement === rv2) rv2.append(toastEl); else if (toastEl.parentNode !== document.body) document.body.append(toastEl);
+    const fs = document.fullscreenElement; if (fs === rv2 || fs === view) fs.append(toastEl); else if (toastEl.parentNode !== document.body) document.body.append(toastEl);
   };
   document.addEventListener('fullscreenchange', onFs);
   document.addEventListener('fullscreenchange', layout);
@@ -383,8 +385,8 @@ export async function reviewPage(page, id, relArg = '') {
   }
   function setRate(r) { shuttle.stop({ pause: false }); videoA.playbackRate = r; videoB.playbackRate = r; transport.showRate(r); }
   // the compare video follows every play/pause, whatever started it (loop, 'changed only', keys)
-  videoA.addEventListener('play', () => { if (quickEmpty(S.draft)) cancelDraft(); if (shuttle.speed() < 0) shuttle.stop({ pause: false }); transport.update(shownT()); if (S.cmp) videoB.play().catch(() => { }); });
-  videoA.addEventListener('pause', () => { if (shuttle.speed() > 0) shuttle.stop({ pause: false }); transport.update(shownT()); if (S.cmp) { videoB.pause(); videoB.currentTime = videoA.currentTime; } });
+  videoA.addEventListener('play', () => { if (quickEmpty(S.draft)) cancelDraft(); if (shuttle.speed() < 0) shuttle.stop({ pause: false }); transport.update(shownT()); if (S.cmp) videoB.play().catch(() => { }); redraw(); });
+  videoA.addEventListener('pause', () => { if (shuttle.speed() > 0) shuttle.stop({ pause: false }); transport.update(shownT()); if (S.cmp) { videoB.pause(); videoB.currentTime = videoA.currentTime; } redraw(); });
   const updMute = () => transport.update(shownT());
   const master = () => mixer ? mixer.master() : { volume: videoA.volume, muted: videoA.muted };
   function setMaster(m) { if (mixer) mixer.setMaster(m); else { if (m.volume != null) videoA.volume = m.volume; if (m.muted != null) videoA.muted = m.muted; } updMute(); }
@@ -566,6 +568,20 @@ export async function reviewPage(page, id, relArg = '') {
       else { S.parkedDrafts.push(recovery); notesPanel.renderDrafts(); }
     } finally { saving--; }
   }
+  // "Save all": the open draft and every parked one become notes; empty drafts are dropped
+  async function saveAllDrafts() {
+    const hasContent = d => !!((d.text || '').trim() || d.shapes.length);
+    const queue = [...(S.draft ? [{ draft: S.draft, undo: S.undo, redo: S.redo, range: { ...S.range } }] : []), ...S.parkedDrafts];
+    S.parkedDrafts = []; cancelDraft(); notesPanel.renderDrafts();
+    const keepRange = { ...S.range }; let saved = 0;
+    for (const e of queue) {
+      if (!hasContent(e.draft)) continue;
+      e.draft.resume = false; S.draft = e.draft; S.undo = e.undo; S.redo = e.redo; S.range = e.range;
+      const p = saveDraft(); saved++; await p;
+    }
+    S.range = keepRange; updRange();
+    toast(saved ? `${saved} draft${saved > 1 ? 's' : ''} saved` : 'Nothing to save: the drafts were empty');
+  }
   // The user felt 1–2 s after Enter (Oct 26) that could not be reproduced here (~20 ms). When a save is slow in the
   // user's own window, what was slow goes to the hub (data\perf.jsonl): JS work, first screen update, hub answer,
   // first video frame after resuming. Nothing is sent for normal saves.
@@ -594,21 +610,55 @@ export async function reviewPage(page, id, relArg = '') {
   let labelHits = [];   // note labels on the frame, in 0..1 coords, so a click can open the note
   const nextId = () => notes.reduce((m, n) => Math.max(m, n.id), 0) + 1;
   const numbered = (shapes, num) => shapes.map(s => s.type === 'pin' ? { ...s, num } : s);
+  // a note's marks can be dragged aside on screen (they covered the before/after); only this browser's view moves:
+  // the saved note, its crop and what the agent reads keep the original spot
+  const offKey = `vh-noteoff-${id}`;
+  let noteOff = new Map(); try { noteOff = new Map(JSON.parse(localStorage.getItem(offKey) || '[]')); } catch { }
+  const saveOff = () => { try { localStorage.setItem(offKey, JSON.stringify([...noteOff])); } catch { } };
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const shift = (shapes, o) => !o ? shapes : shapes.map(s => ({ ...s, pts: (s.pts || []).map(([x, y]) => [clamp01(x + o[0]), clamp01(y + o[1])]) }));
+  const GREY = '#8a8a8a';
+  // Delete / Backspace on a selected note: it leaves the screen at once and is deleted on the hub a few seconds
+  // later, so Ctrl+Z can still bring it back (the hub deletes its pictures for good)
+  const DELETE_GRACE = 6000;
+  function commitDelete(nid) {
+    clearTimeout(deleting.get(nid)); deleting.delete(nid);
+    notes = notes.filter(n => n.id !== nid);
+    api(`/api/project/${id}/note/${nid}/delete`, { method: 'POST' }).catch(e => toast('Could not delete: ' + e.message, true));
+  }
+  function deleteSelected() {
+    const n = notes.find(x => x.id === S.selected); if (!n || n.local || deleting.has(n.id)) return false;
+    deleting.set(n.id, setTimeout(() => commitDelete(n.id), DELETE_GRACE)); deleteOrder.push(n.id); pushTag('note');
+    S.selected = null; notesPanel.render(); timeline.draw(); redraw();
+    toast(`Note #${n.id} deleted · Ctrl+Z to undo`);
+    return true;
+  }
+  function undoDelete() {
+    while (deleteOrder.length) {
+      const nid = deleteOrder.pop(); if (!deleting.has(nid)) continue;   // already gone from the hub
+      clearTimeout(deleting.get(nid)); deleting.delete(nid); selectNote(nid); toast(`Note #${nid} restored`); return true;
+    }
+    return false;
+  }
+  const marksOf = n => { const sh = shift(n.drawing || [], noteOff.get(n.id)); return n.status === 'approved' ? sh.map(s => ({ ...s, color: GREY })) : sh; };
+  // approved notes are done: grey, and hidden while the video plays
+  const hiddenNote = n => n.status === 'approved' && !videoA.paused;
   function redraw() {
     const W = ov.width, H = ov.height; octx.clearRect(0, 0, W, H);
     const t = noteTime(); labelHits = [];
     for (const n of notes) {
       if (!liveMode && n.file && n.file !== cur.rel && n.file !== '~live') continue;
+      if (deleting.has(n.id) || hiddenNote(n)) continue;
       const at = n.at ?? n.t, near = Math.abs(t - at) < 0.35 || (n.t2 != null && t >= n.t && t <= n.t2);
       if (!near && n.id !== S.selected) continue;
       if (n.id === S.selected && !near && Math.abs(t - at) > 2) continue;
-      const sh = numbered(n.drawing || [], n.id); paint(octx, sh, W, H, near ? 0.95 : 0.4);
+      const sh = numbered(marksOf(n), n.id); paint(octx, sh, W, H, near ? 0.95 : 0.4);
       const b = sh.length ? bbox(sh) : [0.02, 0.04];
       octx.font = `600 ${Math.max(13, W * 0.013)}px Segoe UI`; const txt = `#${n.id} ${n.text.slice(0, 42)}`, tw = octx.measureText(txt).width;
       const lh = Math.max(22, W * 0.02), onlyPin = sh.length && sh.every(x => x.type === 'pin'), pr = pinR(W);
       // a point note: label beside the marker head; anything else: above the drawing
       const x = Math.min(W - tw - 20, b[0] * W + (onlyPin ? pr * 1.4 : 0)), y = Math.max(4, onlyPin ? b[1] * H - pr * PIN_HEAD - lh / 2 : b[1] * H - 30);
-      octx.fillStyle = 'rgba(0,0,0,.72)'; octx.fillRect(x, y, tw + 14, lh); octx.fillStyle = '#fff'; octx.textBaseline = 'top'; octx.fillText(txt, x + 7, y + 4);
+      octx.fillStyle = 'rgba(0,0,0,.72)'; octx.fillRect(x, y, tw + 14, lh); octx.fillStyle = n.status === 'approved' ? GREY : '#fff'; octx.textBaseline = 'top'; octx.fillText(txt, x + 7, y + 4);
       if (near) labelHits.push({ n, x0: x / W, y0: y / H, x1: (x + tw + 14) / W, y1: (y + lh) / H });
     }
     if (S.draft && S.frame === S.draft.frame) paint(octx, numbered(S.draft.shapes, nextId()), W, H);
@@ -616,7 +666,7 @@ export async function reviewPage(page, id, relArg = '') {
     placeQuick();
   }
   const ptOf = e => { const r = ov.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
-  let textAt = null, down = null, panning = null, spaceDown = false, spaceUsed = false;
+  let textAt = null, down = null, panning = null, spaceDown = false, spaceUsed = false, dragNote = null;
   ov.addEventListener('pointerdown', e => {
     if (e.button !== 0 && e.button !== 1) return;
     ov.setPointerCapture(e.pointerId);
@@ -626,6 +676,9 @@ export async function reviewPage(page, id, relArg = '') {
     const at = noteTime(), wasPlaying = !videoA.paused;
     if (S.tool === 'cursor') {
       down = { pt, at, wasPlaying };
+      // pressing on a saved note's marks: a drag moves them aside (a click still selects the note)
+      const grab = !(S.draft && S.frame === S.draft.frame) && S.z.k === 1 ? noteAt(pt) : null;
+      if (grab) { dragNote = { n: grab, pt, off: noteOff.get(grab.id) || [0, 0], moved: false }; return; }
       if (S.z.k > 1) startPan(); else freezeNoteFrame(at);
       return;
     }
@@ -638,6 +691,11 @@ export async function reviewPage(page, id, relArg = '') {
     redraw();
   });
   ov.addEventListener('pointermove', e => {
+    if (dragNote) {
+      const q = ptOf(e), dx = q[0] - dragNote.pt[0], dy = q[1] - dragNote.pt[1];
+      if (!dragNote.moved && Math.hypot(dx, dy) < 0.006) return;
+      dragNote.moved = true; noteOff.set(dragNote.n.id, [dragNote.off[0] + dx, dragNote.off[1] + dy]); redraw(); return;
+    }
     if (panning) { const dx = e.clientX - panning.x, dy = e.clientY - panning.y; if (Math.hypot(dx, dy) > 3) panning.moved = true; S.z.x = panning.zx + dx; S.z.y = panning.zy + dy; applyZoom(); return; }
     if (!live) return;
     const q = ptOf(e);
@@ -645,6 +703,10 @@ export async function reviewPage(page, id, relArg = '') {
     redraw();
   });
   ov.addEventListener('pointerup', e => {
+    if (dragNote) {
+      const g = dragNote; dragNote = null;
+      if (g.moved) { saveOff(); down = null; selectNote(g.n.id); return; }
+    }
     if (panning) { const moved = panning.moved; panning = null; if (moved || spaceDown) { down = null; return; } }
     if (textAt) { const p = textAt; textAt = null; openTextInput(p, e); return; }
     if (live) {
@@ -654,7 +716,7 @@ export async function reviewPage(page, id, relArg = '') {
     }
     if (S.tool === 'cursor' && down) { const click = down; down = null; quickPoint(click.pt, click.at, click.wasPlaying); }
   });
-  ov.addEventListener('pointercancel', () => { down = null; panning = null; live = null; textAt = null; redraw(); });
+  ov.addEventListener('pointercancel', () => { if (dragNote?.moved) saveOff(); dragNote = null; down = null; panning = null; live = null; textAt = null; redraw(); });
 
   // ---------- quick point: click → numbered point + a note box right there
   function noteAt(pt) {
@@ -662,8 +724,9 @@ export async function reviewPage(page, id, relArg = '') {
     const t = noteTime();
     for (const n of notes) {
       if ((!liveMode && n.file && n.file !== cur.rel && n.file !== '~live') || !(n.drawing || []).length) continue;
+      if (deleting.has(n.id) || hiddenNote(n)) continue;
       if (!(Math.abs(t - (n.at ?? n.t)) < 0.35 || (n.t2 != null && t >= n.t && t <= n.t2))) continue;
-      if (hit(n.drawing, pt, 0.03) >= 0) return n;
+      if (hit(marksOf(n), pt, 0.03) >= 0) return n;
     }
     return null;
   }
@@ -986,7 +1049,11 @@ export async function reviewPage(page, id, relArg = '') {
       location.hash = `#/thumbstudio/${t.pid}/${t.tid}`;
     } catch (e) { toast('Could not start thumbnail: ' + e.message, true); }
   }
-  function fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else rv2.requestFullscreen().catch(() => { }); }   // the whole editor: timeline and side panel stay
+  // F: only the video (notes and keys still work); Shift+F: the whole editor with timeline and side panel
+  function fullscreen(editor = false) {
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    (editor ? rv2 : view).requestFullscreen().then(() => { if (!editor) toast('Space play / pause · ← → frames · F or Esc to leave'); }).catch(() => { });
+  }
   function toggleHelp(on) { helpBox.hidden = on === undefined ? !helpBox.hidden : !on; }
   function nextNote(dir) {
     const list = notes.slice().sort((a, b) => a.t - b.t), t = videoA.currentTime;
@@ -1041,6 +1108,8 @@ export async function reviewPage(page, id, relArg = '') {
     if (k === 'End') { e.preventDefault(); shuttle.stop(); seek(dur() - 1 / fps()); return; }
     // Esc never throws away drawings or text: it closes help, then drops the tool, then closes an empty draft
     if (k === 'Escape') { if (!helpBox.hidden) toggleHelp(false); else if (S.tool !== 'cursor') setTool('cursor'); else if (S.draft && !S.draft.shapes.length && !(S.draft.text || '').trim()) cancelDraft(); return; }
+    // a selected note (clicked on the video, the list or the timeline): Delete / Backspace removes it (Ctrl+Z brings it back)
+    if ((k === 'Delete' || k === 'Backspace') && S.selected != null && !S.draft) { e.preventDefault(); deleteSelected(); return; }
     if (k === '?' || k === 'F1' || lk === 'h') { e.preventDefault(); toggleHelp(); return; }
     // J / K / L shuttle: back · stop (on this frame) · forward; pressing J or L again goes 2× 4× 8×
     if (lk === 'k') { if (!shuttle.stop()) togglePlay(); return; }
@@ -1053,7 +1122,7 @@ export async function reviewPage(page, id, relArg = '') {
     if (k === '.') { nextNote(1); return; }
     if (lk === 'n') { e.preventDefault(); if (rangeOk() && !S.draft) noteForRange(); else { ensureDraft(); notesPanel.focusText(); } return; }
     if (lk === 'g') { e.preventDefault(); transport.focusTime(); return; }
-    if (lk === 'f') { fullscreen(); return; }
+    if (lk === 'f') { fullscreen(e.shiftKey); return; }
     if (lk === 'u') { setMaster({ muted: !master().muted }); return; }
     if (lk === 'w') { toggleSafe(); return; }
     if (k === '+' || k === '=') { zoomBy(1.5); return; }
@@ -1088,7 +1157,8 @@ export async function reviewPage(page, id, relArg = '') {
     document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKeyUp); document.removeEventListener('fullscreenchange', layout);
     document.removeEventListener('dragover', dropGuard); document.removeEventListener('drop', dropGuard); library.destroy();
     document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('pointerdown', onPeekOutside, true); document.removeEventListener('pointerdown', onAreaDown, true); applyQueue.destroy();
-    if (document.fullscreenElement === rv2) document.exitFullscreen().catch(() => { });
+    for (const nid of [...deleting.keys()]) commitDelete(nid);   // leaving the page: pending deletions go through
+    if (document.fullscreenElement === rv2 || document.fullscreenElement === view) document.exitFullscreen().catch(() => { });
     if (toastEl && toastEl.parentNode !== document.body) document.body.append(toastEl);
     shuttle.stop({ pause: false }); transport.destroy();
     ro2.disconnect(); cancelAnimationFrame(clampRaf); topFit.destroy(); dockSplit.destroy(); sideSplit.destroy(); styleMenu?.close(); side.destroy();
