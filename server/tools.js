@@ -5,7 +5,7 @@ import { z } from 'zod';
 import path from 'node:path';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
-import { HUB_DIR, DATA_DIR, readJson } from './util.js';
+import { HUB_DIR, DATA_DIR, readJson, run, TOOLS as BIN } from './util.js';
 import { NOTE_STATUSES, NOTE_STATUS_ALIASES, PROJECT_STATUSES, PROJECT_STATUS_ALIASES, noteStatus, projectStatus, isOpenNote, normalizeNote } from '../ui/values.js';
 
 // The user's house guides: the Obsidian vault <workspace>/Style Vault (or the older <workspace>/guides), any .md in it
@@ -242,6 +242,30 @@ export const TOOLS = {
       const p = await resolve(a.project); const d = await call('GET', `/api/project/${p.id}`);
       if (!d.cleanup.length) return 'Nothing to clean up.';
       return [`"${p.title}" — ${GB(d.cleanup.reduce((s, c) => s + c.size, 0))} can be cleaned up:`, ...d.cleanup.map(c => `- ${GB(c.size)} ${c.path} — ${c.reason}`), 'Tell the user to approve it on VideoHub\'s Disk page (Recycle Bin / archive). Never delete these yourself.'].join('\n');
+    },
+  },
+  hub_snap: {
+    description: 'Check a code film cheaply: draws stills at the given seconds with the film\'s own render.js (no render, no video) and tiles them into ONE contact sheet image (read that instead of every still). Also returns the film\'s own checks (window.VH_QA) per still. Default: 6 moments spread over the film.',
+    schema: { project: z.string().optional(), times: z.array(z.number()).optional() },
+    run: async a => {
+      const p = await resolve(a.project), dir = p.path;
+      if (!fs.existsSync(path.join(dir, 'render.js'))) return `"${p.title}" has no render.js: hub_snap works on code films.`;
+      const dur = +(p.render?.env?.DUR || p.live?.dur || 10);
+      const times = (a.times?.length ? a.times : [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map(f => +(f * dur).toFixed(2))).slice(0, 12);
+      const env = { ...process.env, NODE_PATH: [path.join(HUB_DIR, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter) };
+      try { fs.rmSync(path.join(dir, 'snaps', 'qa.json'), { force: true }); } catch { }
+      const r = await run(process.execPath, ['render.js', 'snap', ...times.map(String)], { cwd: dir, env, timeout: 240e3 });
+      const shots = times.map(t => path.join(dir, 'snaps', `${t}.jpg`)).filter(f => fs.existsSync(f));
+      if (!shots.length) return 'No stills were made:\n' + (r.stderr || r.stdout).slice(-1500);
+      // one sheet: 3 columns, each still 640 px wide (the order is the list below)
+      const cols = Math.min(3, shots.length), rows = Math.ceil(shots.length / cols), sheet = path.join(dir, 'snaps', 'sheet.jpg');
+      const fc = shots.map((_, i) => `[${i}:v]scale=640:-2,setsar=1[s${i}]`).join(';') + ';' + shots.map((_, i) => `[s${i}]`).join('')
+        + `concat=n=${shots.length}:v=1:a=0,tile=${cols}x${rows}:padding=4:color=black`;
+      const f = await run(BIN.ffmpeg, ['-v', 'error', '-y', ...shots.flatMap(s => ['-i', s]), '-filter_complex', fc, '-frames:v', '1', '-q:v', '4', sheet]);
+      let qa = {}; try { qa = JSON.parse(fs.readFileSync(path.join(dir, 'snaps', 'qa.json'), 'utf8')); } catch { }
+      const order = shots.map((s, i) => `${i + 1}. ${path.basename(s, '.jpg')} s${(qa[path.basename(s, '.jpg')] || []).length ? '  ⚠ ' + qa[path.basename(s, '.jpg')].join('; ') : ''}`);
+      return [f.code === 0 ? `Contact sheet: ${sheet}  (left to right, top to bottom)` : `Could not tile the sheet (${f.stderr.trim().slice(0, 300)}); stills are in ${path.join(dir, 'snaps')}`, ...order,
+        Object.keys(qa).length ? '' : '(the film has no window.VH_QA checks)'].filter(Boolean).join('\n');
     },
   },
   hub_sounds: {

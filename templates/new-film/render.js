@@ -56,6 +56,9 @@ const PREVIEW = process.env.PREVIEW === '1';
 const FPS = +(process.env.FPS || 30), DUR = +(process.env.DUR || 10), CH = 60, VW = 1920, VH = 1080;
 const PAGE = process.env.PAGE || 'index.html';
 const fps = PREVIEW ? Math.min(FPS, 30) : FPS, scale = PREVIEW ? 0.5 : 1, TOTAL = Math.round(DUR * fps);
+// MBLUR=N (final renders only): N sub-frames per frame, averaged by ffmpeg (motion blur on fast moves; N times the work)
+const MB = PREVIEW ? 1 : Math.max(1, Math.min(8, Math.round(+process.env.MBLUR || 1))), SUB = fps * MB;
+const mbFilter = MB > 1 ? `tmix=frames=${MB},select='eq(mod(n+1\\,${MB})\\,0)',setpts=N/(${fps}*TB),` : '';
 const OUT = PREVIEW ? path.resolve('render/preview') : path.resolve('render/chunks');
 
 // ---------- encoders (the same table as VideoHub's server/encoders.js; quality checked against a lossless reference)
@@ -81,14 +84,14 @@ function pickEncoder() {
 let ENC = null;
 // ffmpeg for one chunk: raw RGBA frames or PNG screenshots in, the chosen encoder out
 function encoder(input, out) {
-  const inArgs = input === 'raw' ? ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${VW}x${VH}`, '-framerate', String(fps), '-i', '-']
-    : ['-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-'];
+  const inArgs = input === 'raw' ? ['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${VW}x${VH}`, '-framerate', String(SUB), '-i', '-']
+    : ['-f', 'image2pipe', '-framerate', String(SUB), '-c:v', 'png', '-i', '-'];
   // RGB → YUV with the BT.601 matrix (what x264 got before; old and new chunks of a film match) and the file says so:
   // left to itself AMF marks its output BT.709, so players showed BT.601 colours as BT.709 (a visible shift)
   const size = input === 'raw' && scale !== 1 ? `${Math.round(VW * scale)}:${Math.round(VH * scale)}:flags=bicubic:` : '';
   const encodeArgs = [...ENC.args], filterAt = encodeArgs.indexOf('-vf'), extraFilter = filterAt >= 0 ? encodeArgs.splice(filterAt, 2)[1] : '';
-  const pix = ENC.name === 'lossless' ? ['-pix_fmt', 'rgb24'] : ['-vf', `scale=${size}out_color_matrix=bt601:out_range=tv${extraFilter ? ',' + extraFilter : ''}`, '-pix_fmt', 'yuv420p', '-colorspace', 'smpte170m', '-color_range', 'tv'];
-  if (ENC.name === 'lossless' && size) pix.unshift('-vf', `scale=${size.slice(0, -1)}`);
+  const pix = ENC.name === 'lossless' ? ['-pix_fmt', 'rgb24'] : ['-vf', `${mbFilter}scale=${size}out_color_matrix=bt601:out_range=tv${extraFilter ? ',' + extraFilter : ''}`, '-pix_fmt', 'yuv420p', '-colorspace', 'smpte170m', '-color_range', 'tv'];
+  if (ENC.name === 'lossless' && (size || mbFilter)) pix.unshift('-vf', `${mbFilter}scale=${size ? size.slice(0, -1) : 'iw:ih'}`);
   return spawn(FFMPEG, ['-y', '-loglevel', 'error', ...inArgs, ...encodeArgs, ...pix, '-r', String(fps), out], { stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true });
 }
 
@@ -249,17 +252,17 @@ async function rawChunk(w, a, b, tmp, hold) {
   s.onEnd = () => { n++; if (got !== FRAME && !bad) bad = `frame ${n} has ${got} bytes, not ${FRAME}`; got = 0; acks++; flush(); };
   const closed = new Promise(r => ff.on('close', r));
   try {
-    const errors = await Promise.race([w.page.evaluate((a, b, fps) => window.__vhRaw.chunk(a, b, fps), a, b, fps), closed.then(code => { throw new Error('ffmpeg stopped (code ' + code + ')'); })]);
+    const errors = await Promise.race([w.page.evaluate((a, b, fps) => window.__vhRaw.chunk(a, b, fps), a * MB, b * MB, SUB), closed.then(code => { throw new Error('ffmpeg stopped (code ' + code + ')'); })]);
     for (const e of errors) console.error(e);
     if (bad) throw new Error(bad);
-    if (n !== b - a) throw new Error(`chunk got ${n} of ${b - a} frames`);
+    if (n !== (b - a) * MB) throw new Error(`chunk got ${n} of ${(b - a) * MB} frames`);
   } catch (e) { try { ff.kill(); } catch (x) { } throw e; }
   finally { s.onData = s.onEnd = null; ff.stdin.off('drain', onDrain); paused = false; sock.resume(); }   // resume before end(): a paused socket would keep the last frame back
   ff.stdin.end(); return { ff, code: await closed };
 }
 async function shotChunk(w, a, b, tmp, hold) {
   const ff = hold.ff = encoder('png', tmp), closed = new Promise(r => ff.on('close', r));
-  for (let f = a; f < b; f++) { const buf = await w.shot(f / fps); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
+  for (let f = a * MB; f < b * MB; f++) { const buf = await w.shot(f / SUB); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
   ff.stdin.end(); return { ff, code: await closed };
 }
 
@@ -272,7 +275,13 @@ async function shotChunk(w, a, b, tmp, hold) {
 
   if (process.argv[2] === 'snap') {
     const br = await launch(), w = await openPage(br, null, 0); fs.mkdirSync('snaps', { recursive: true });
-    for (const a of process.argv.slice(3)) fs.writeFileSync(`snaps/${a}.jpg`, await w.shot(+a, 'jpeg'));
+    const qa = {};   // a page may check its own frames: window.VH_QA(t) → ['problem', …] (palette, safe area, loop seams)
+    for (const a of process.argv.slice(3)) {
+      fs.writeFileSync(`snaps/${a}.jpg`, await w.shot(+a, 'jpeg'));
+      const issues = await w.page.evaluate(t => { try { return typeof window.VH_QA === 'function' ? window.VH_QA(t) || [] : null; } catch (e) { return ['VH_QA failed: ' + e.message]; } }, +a);
+      if (issues) qa[a] = issues;
+    }
+    if (Object.keys(qa).length) fs.writeFileSync('snaps/qa.json', JSON.stringify(qa, null, 1));
     await br.close(); return;
   }
 

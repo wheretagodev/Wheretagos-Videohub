@@ -24,6 +24,7 @@ frames, draws on them and leaves notes, and where renders are queued one at a ti
 | `hub_job({id, wait:true})` | Wait for / check a render. |
 | `hub_register_version({file, changedRanges?, note?})` | Register a video made outside the queue. |
 | `hub_cleanup()` | What can be cleaned up (the user approves it in VideoHub; never delete yourself). |
+| `hub_snap({project, times?})` | Cheap visual check of a code film: stills drawn by its render.js, tiled into ONE contact sheet (`snaps/sheet.jpg`) — read that one image — plus the film's own `window.VH_QA(t)` checks. No render. |
 | `hub_sounds({q?})` | The user's shared sound-effects library and the ready-made effects. Pick sounds by name, then copy the file into the film. |
 | `hub_thumbs` / `hub_thumb_brief` / `hub_thumb_variant` | Thumbnails (see below). |
 
@@ -59,7 +60,11 @@ themselves when it is not running.
    and `{out}`); otherwise the queue puts `audio/mix.wav` (first render) or the previous final's sound under the picture.
    For phone apps add `render:{loudness:-14}`: the queue levels that sound to −14 LUFS (`render` is merged, so this
    keeps `env.DUR`).
-4. Check it yourself cheaply if you need to (a few stills: `node render.js snap 1 4.5 9`), never a full render.
+4. Check it yourself cheaply with `hub_snap({project, times:[…]})`: one contact-sheet image instead of many stills, never a
+   full render. A page may define `window.VH_QA(t)` returning a list of problems (off-palette colours, assets outside the
+   9:16 safe area, loop seams); `hub_snap` reports them per still.
+5. Motion blur for the final render only: save `render:{env:{MBLUR:"3"}}` (2–4 sub-frames averaged per frame; the render
+   takes that many times longer, the live preview is unchanged). Use it for fast moves, whip pans and action.
 
 ## 2. It plays → open it in VideoHub and STOP
 
