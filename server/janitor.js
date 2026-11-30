@@ -23,15 +23,16 @@ const QA_DIRS = ['snaps', 'qa', 'shots', 'sheets', 'lookdev', 'previews', 'bench
 const MEDIA = /\.(png|jpe?g|webp|bmp|gif|mp4|mov|webm|mkv|avi)$/i;
 const LOG = path.join(DATA_DIR, 'janitor-log.jsonl');
 
-// yields every 300 entries so the hub keeps answering while big folders are measured
+// yields every ~15 ms so the hub keeps answering while big folders are measured (300 stats between breaths took
+// about a second on Windows: the hub froze at start)
 const breather = () => new Promise(r => setImmediate(r));
 async function dirSize(dir) {
-  let total = 0, newest = 0, n = 0; const stack = [dir];
+  let total = 0, newest = 0, last = performance.now(); const stack = [dir];
   while (stack.length) {
     const d = stack.pop(); let ents = [];
     try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { continue; }
     for (const e of ents) {
-      if (++n >= 300) { n = 0; await breather(); }
+      if (performance.now() - last > 15) { await breather(); last = performance.now(); }
       const p = path.join(d, e.name);
       if (e.isDirectory()) stack.push(p);
       else { try { const st = fs.statSync(p); total += st.size; newest = Math.max(newest, st.mtimeMs); } catch { } }
@@ -228,7 +229,11 @@ async function computeCandidates() {
   // a file inside a folder that goes anyway is not counted twice
   const dirs = out.filter(c => c.dir && c.preset);
   skippedBusy = skipped;
-  return out.filter(c => !dirs.some(d => d !== c && isInside(c.path, d.path, rc) && norm(c.path) !== norm(d.path)));
+  // by path text, walking each item's parents against a set: the old every-item × every-folder realpath check
+  // blocked the hub for ~5 s at start. shortcut: a file reached only through a junction is listed beside its folder
+  // (shown twice, freed once) — the folder rule still decides what goes
+  const goes = new Set(dirs.map(d => norm(d.path)));
+  return out.filter(c => { let p = norm(c.path); for (let up = path.dirname(p); up !== p; p = up, up = path.dirname(up)) if (goes.has(up)) return false; return true; });
 }
 
 // per project: what the films take vs what the presets would free
