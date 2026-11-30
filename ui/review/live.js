@@ -102,9 +102,11 @@ export function createLiveSource(info, { onStatus } = {}) {
     if (destroyed) return;
     raf = requestAnimationFrame(loop);
     if (!paused) {
-      t = Math.min(info.dur, clock()); syncAudio();
-      present(); if (frames % 6 === 0) fire('timeupdate');
-      if (t >= info.dur - 1e-3) { pause(); fire('ended'); }
+      // show exactly the frames a render has (n / fps), each once, at the film's own rate: drawing every screen
+      // refresh at an in-between time made uneven steps (jitter) and dropped frames on heavy pages
+      const fps = info.fps || 30, end = clock() >= info.dur - 1e-3, at = end ? info.dur : Math.floor(clock() * fps + 1e-6) / fps;
+      if (at !== t || end) { t = at; syncAudio(); present(); if (frames % 3 === 0) fire('timeupdate'); }
+      if (end) { pause(); fire('ended'); }
     } else if (need) { present(); }
     const now = performance.now();
     if (now - fpsAt > 1000) { status({ state: paused ? 'paused' : 'playing', fps: Math.round(frames * 1000 / (now - fpsAt)), drawMs: Math.round(drawMs) }); frames = 0; fpsAt = now; }

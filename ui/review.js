@@ -652,13 +652,13 @@ export async function reviewPage(page, id, relArg = '') {
       const at = n.at ?? n.t, near = Math.abs(t - at) < 0.35 || (n.t2 != null && t >= n.t && t <= n.t2);
       if (!near && n.id !== S.selected) continue;
       if (n.id === S.selected && !near && Math.abs(t - at) > 2) continue;
-      const sh = numbered(marksOf(n), n.id); paint(octx, sh, W, H, near ? 0.95 : 0.4);
+      const sh = numbered(marksOf(n), n.id), done = n.status === 'approved'; paint(octx, sh, W, H, (near ? 0.95 : 0.4) * (done ? 0.4 : 1));
       const b = sh.length ? bbox(sh) : [0.02, 0.04];
       octx.font = `600 ${Math.max(13, W * 0.013)}px Segoe UI`; const txt = `#${n.id} ${n.text.slice(0, 42)}`, tw = octx.measureText(txt).width;
       const lh = Math.max(22, W * 0.02), onlyPin = sh.length && sh.every(x => x.type === 'pin'), pr = pinR(W);
       // a point note: label beside the marker head; anything else: above the drawing
       const x = Math.min(W - tw - 20, b[0] * W + (onlyPin ? pr * 1.4 : 0)), y = Math.max(4, onlyPin ? b[1] * H - pr * PIN_HEAD - lh / 2 : b[1] * H - 30);
-      octx.fillStyle = 'rgba(0,0,0,.72)'; octx.fillRect(x, y, tw + 14, lh); octx.fillStyle = n.status === 'approved' ? GREY : '#fff'; octx.textBaseline = 'top'; octx.fillText(txt, x + 7, y + 4);
+      octx.globalAlpha = done ? 0.4 : 1; octx.fillStyle = 'rgba(0,0,0,.72)'; octx.fillRect(x, y, tw + 14, lh); octx.fillStyle = done ? GREY : '#fff'; octx.textBaseline = 'top'; octx.fillText(txt, x + 7, y + 4); octx.globalAlpha = 1;
       if (near) labelHits.push({ n, x0: x / W, y0: y / H, x1: (x + tw + 14) / W, y1: (y + lh) / H });
     }
     if (S.draft && S.frame === S.draft.frame) paint(octx, numbered(S.draft.shapes, nextId()), W, H);

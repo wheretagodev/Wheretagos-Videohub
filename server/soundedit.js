@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { project } from './scan.js';
 import { config, baseDir } from './config.js';
 import { DATA_DIR, TOOLS, isInside } from './util.js';
+import { trash } from './platform.js';
 
 const AUDIO_RE = /\.(wav|mp3|m4a|ogg|flac|aac)$/i;
 const SFX_DIR = path.join(DATA_DIR, 'sfx-lib');
@@ -135,10 +136,38 @@ async function uploadStream(p, req, name, size) {
   return { src: t.src, name: base.replace(/\.[^.]+$/, ''), dur: await duration(t.abs) };
 }
 
+// the user's sound folder, managed from any project: add a file (raw body, never overwrites) / move one to the Recycle Bin
+export async function libraryAdd(req, name, size) {
+  const base = path.basename(String(name || '').replace(/\\/g, '/')), ext = (base.match(AUDIO_RE) || [])[0];
+  if (!ext) throw Object.assign(new Error('The file must be WAV, MP3, M4A, OGG, FLAC or AAC'), { code: 400 });
+  if (size > UP_MAX) throw Object.assign(new Error('The sound file is larger than 500 MB'), { code: 413 });
+  const dir = libDir(); fs.mkdirSync(dir, { recursive: true });
+  const stem = base.slice(0, -ext.length).replace(/[<>:"|?*\x00-\x1f]/g, '_') || 'sound';
+  let abs = path.join(dir, stem + ext), i = 2;
+  while (fs.existsSync(abs)) abs = path.join(dir, `${stem} (${i++})${ext}`);
+  const tmp = abs + '.part';
+  await new Promise((ok, no) => {
+    let n = 0; const out = fs.createWriteStream(tmp);
+    req.on('data', (d) => { n += d.length; if (n > UP_MAX) { req.destroy(); out.destroy(); no(Object.assign(new Error('The sound file is larger than 500 MB'), { code: 413 })); } });
+    req.on('error', no); out.on('error', no); out.on('finish', ok);
+    req.pipe(out);
+  }).catch((e) => { try { fs.unlinkSync(tmp); } catch { } throw e; });
+  fs.renameSync(tmp, abs);
+  return { file: abs, name: path.basename(abs).replace(/\.[^.]+$/, '') };
+}
+export async function libraryRemove(file) {
+  if (!AUDIO_RE.test(String(file || '')) || !isInside(file, libDir()) || !fs.existsSync(file)) throw Object.assign(new Error('Only sounds in your sound folder can be removed'), { code: 403 });
+  const [r] = await trash([file]);
+  if (!r?.ok) throw Object.assign(new Error(r?.error || 'Could not move the sound to the Recycle Bin'), { code: 500 });
+  return { ok: true };
+}
+
 export function routes(route, readBody) {
   const need = (id) => { const p = project(id); if (!p) throw Object.assign(new Error('Project not found'), { code: 404 }); return p; };
   route('GET', '/api/sound-library', () => library());
   route('POST', '/api/sound-library/build', () => buildSfx());
+  route('POST', '/api/sound-library/add', (req, url) => libraryAdd(req, url.searchParams.get('name') || '', +url.searchParams.get('size') || 0));
+  route('POST', '/api/sound-library/remove', async (req) => libraryRemove((await readBody(req)).file));
   route('POST', '/api/project/:id/audio-clip', async (req, url, { id }) => {
     const p = need(id), b = await readBody(req);
     return b.file ? addFromLibrary(p, b.file) : upload(p, b);

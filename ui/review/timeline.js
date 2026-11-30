@@ -228,8 +228,10 @@ export function createTimeline(ctx) {
     g.font = `600 ${hh < 18 ? 8.5 : 10}px Segoe UI`; g.textBaseline = 'middle'; g.textAlign = 'center';
     for (const gr of groups) {
       const hasSel = gr.notes.some(n => n.id === sel), c = STATUS_COLOR[gr.notes[0].status] || '#e6c14d', cy = y0 + hh / 2 - 1;
+      g.globalAlpha = gr.notes.every(n => n.status === 'approved') ? 0.4 : 1;   // approved notes are done: grey and faint
       if (gr.notes.length === 1) { g.beginPath(); g.arc(gr.x, cy, hasSel ? rad + 1 : rad, 0, Math.PI * 2); g.fillStyle = c; g.fill(); }
       else { const wpx = 10 + String(gr.notes.length).length * 6, hb = Math.min(12, hh - 4); g.fillStyle = c; g.beginPath(); g.roundRect(gr.x - wpx / 2, cy - hb / 2, wpx, hb, hb / 2); g.fill(); g.fillStyle = '#111'; g.fillText(String(gr.notes.length), gr.x, cy + 0.5); }
+      g.globalAlpha = 1;
       if (hasSel) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(gr.x, cy, rad + 3, 0, Math.PI * 2); g.stroke(); }
     }
     g.textAlign = 'left';

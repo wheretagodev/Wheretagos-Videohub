@@ -244,6 +244,19 @@ export const TOOLS = {
       return [`"${p.title}" — ${GB(d.cleanup.reduce((s, c) => s + c.size, 0))} can be cleaned up:`, ...d.cleanup.map(c => `- ${GB(c.size)} ${c.path} — ${c.reason}`), 'Tell the user to approve it on VideoHub\'s Disk page (Recycle Bin / archive). Never delete these yourself.'].join('\n');
     },
   },
+  hub_sounds: {
+    description: 'The user\'s shared sound-effects library (their sound folder, used by every project) plus the ready-made effects: names and file paths, optionally filtered by a search word. Pick effects for a film from here; copy the file into the film (e.g. its audio/ folder) rather than referencing the library path.',
+    schema: { q: z.string().optional() },
+    run: async a => {
+      const lib = await call('GET', '/api/sound-library'), q = (a.q || '').toLowerCase();
+      const pick = xs => (xs || []).filter(x => !q || `${x.name} ${x.group}`.toLowerCase().includes(q));
+      const user = pick(lib.user), sfx = pick(lib.sfx);
+      if (!user.length && !sfx.length) return q ? `No sounds match "${a.q}".` : `No sounds yet. The user adds them in VideoHub (Sounds tab > Add to folder) or into ${lib.libDir}.`;
+      return [`Sound folder: ${lib.libDir}`,
+        ...user.slice(0, 200).map(x => `- ${x.group ? x.group + ' / ' : ''}${x.name}  ${x.file}`),
+        sfx.length ? `Ready-made effects (${sfx.length}):` : '', ...sfx.slice(0, 100).map(x => `- ${x.name}  ${x.file}`)].filter(Boolean).join('\n');
+    },
+  },
 
   hub_thumbs: {
     description: 'List the thumbnails of a project or of the shared area: id, title, status, number of variants and folder.',
