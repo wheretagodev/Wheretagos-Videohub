@@ -262,6 +262,9 @@ export async function reviewPage(page, id, relArg = '') {
 
   // timeline (built before the transport: the transport's zoom controls drive the timeline's view)
   let layerLabels = [], soundEd = null;   // sound layer names (set once loaded), added sounds
+  // what a note can be about in a code film: the picture's layers (the film may name its own in window.VH_LAYERS),
+  // so the agent opens only that part of the film; sound layers follow
+  const pictureLayers = () => { if (!liveSrc) return []; let v = null; try { v = liveSrc.win?.VH_LAYERS; } catch { } return Array.isArray(v) && v.length ? v.map(String) : ['background', 'characters', 'clothing', 'fx']; };
   const timeline = createTimeline({ overlayHost: () => rv2, live: !!liveSrc, pause: () => { if (shuttle.speed()) shuttle.stop(); else { videoA.pause(); videoB.pause(); } }, needPeaks: src => loadWave(src, p.path + '/' + src, false), layerOn: lid => mixer ? mixer.audible(lid) : true, dur: () => dur(), time: () => liveSrc?.displayedTime ?? videoA.currentTime, fps, chunkSec, notes: liveNotes, selected: () => S.selected, range: () => S.range, loopOn: () => S.loopOn, setRange: (a, b) => setRange(a, b), changed: () => versionInfo()?.changedRanges, seek: t => seek(t), selectNote: nid => selectNote(nid), onDrop: d => soundEd?.dropAdd(d) });
 
   // transport: one row (ui/review/transport.js); nothing in this ctx is called while it is built
@@ -284,7 +287,7 @@ export async function reviewPage(page, id, relArg = '') {
     fps, onChange: s => transport.setShuttle(s),
   });
   const notesPanel = createNotesPanel({
-    layers: () => layerLabels,
+    layers: () => [...pictureLayers(), ...layerLabels],
     projectId: id, notes: liveNotes, file: () => cur.rel, seek: t => seek(t), selectNote: nid => selectNote(nid), selected: () => S.selected,
     fps, chunkSec, dur: () => dur(), time: () => videoA.currentTime, draft: () => S.draft, atDraft: () => S.draft && S.frame === S.draft.frame,
     parkedDrafts: () => S.parkedDrafts, restoreDraft: entry => restoreDraft(entry),

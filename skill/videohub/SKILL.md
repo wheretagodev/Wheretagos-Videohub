@@ -79,6 +79,8 @@ STATE.md / CLAUDE.md / README first.
    close-up is not enough). Do not render frames or contact sheets to find the moment: the note gives time, frame and chunk.
    A note marked `RANGE frames A–B` covers that whole range: look at its first/last-frame pictures and make the fix hold
    for every frame in it. `narration at that moment: «…»` is the sentence being spoken there — use it to find the shot.
+   `layer: background|characters|clothing|fx` (or a name from the film's `window.VH_LAYERS`) says which part is
+   wrong: open only that part's file (the set, the rig, the garment, the effect), not the whole film.
 2. Fix the cause **in the code**. Notes marked `LIVE PREVIEW` need no render at all: the user's open preview reloads by
    itself when a file changes.
 3. `hub_note_update({project, many:[{id, reply:"<one sentence>"}, …]})`: every fixed note in one call.

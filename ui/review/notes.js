@@ -65,8 +65,8 @@ export function createNotesPanel(ctx) {
     }, `${TC(entry.draft.frame / ctx.fps())} · ${(entry.draft.text || '').trim().slice(0, 48) || 'Note with drawing'}`));
   }
   let comp = null;
-  // which sound layer the note is about (only when the film has layers)
-  const layerPick = d => { const L = ctx.layers?.() || []; if (!L.length) return null; return h('select', { class: 'layerpick', title: 'Which sound layer is this note about?', onchange: e => { d.layer = e.target.value || null; } }, h('option', { value: '' }, 'layer: —'), L.map(x => h('option', { value: x, selected: d.layer === x }, 'layer: ' + x))); };
+  // which layer the note is about: picture layers of a code film, then sound layers
+  const layerPick = d => { const L = ctx.layers?.() || []; if (!L.length) return null; return h('select', { class: 'layerpick', title: 'Which layer is this note about? (background, characters, clothing, fx or a sound layer)', onchange: e => { d.layer = e.target.value || null; } }, h('option', { value: '' }, 'layer: —'), L.map(x => h('option', { value: x, selected: d.layer === x }, 'layer: ' + x))); };
   function openComposer(focus = true) {
     const d = ctx.draft(); if (!d) return closeComposer();
     if (comp) return updateComposer();

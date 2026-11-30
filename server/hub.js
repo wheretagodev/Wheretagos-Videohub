@@ -472,6 +472,7 @@ const server = http.createServer(async (req, res) => {
       if (!lp) return send(res, 404, { error: 'not found' });
       return live.serve(req, res, lp, rest.join('/'));
     }
+    if (url.pathname.startsWith('/kit/')) return live.serveKit(req, res, url.pathname.slice(5));
     // (browsers don't always send a Referer for module imports, so the cookie set by /live/<id>/... decides too)
     const ref = (req.headers.referer || '').match(/\/live\/([0-9a-f]{12})\//) || (req.headers.cookie || '').match(/(?:^|;\s*)vhlive=([0-9a-f]{12})/);
     if (ref && !fs.existsSync(path.join(UI, decodeURIComponent(url.pathname)))) { const lp = project(ref[1]); if (lp && fs.existsSync(path.join(lp.studio || lp.path, decodeURIComponent(url.pathname)))) return live.serve(req, res, lp, url.pathname.slice(1)); }

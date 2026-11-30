@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { probe, isInside } from './util.js';
 import { readMeta } from './legacy.js';
+import { baseDir } from './config.js';
 import { vhDir } from './notes.js';
 import { recipe } from './jobs.js';
 import { sourceRevision, invalidateSource, watchSource } from './source-revision.js';
@@ -126,6 +127,17 @@ export async function liveInfo(p) {
   const { w, h } = sizeOf(p, rc, page);
   return { ok: true, revision: codeRevision(p, { fresh: true }), page, url: `/live/${p.id}/${page.split('/').map(encodeURIComponent).join('/')}`, fps, dur: +(+dur).toFixed(3), durFrom, w, h,
     audio: audio ? '/media?p=' + encodeURIComponent(audio) : null, audioPath: audio, audioName: audio ? path.relative(p.path, audio) : null, chunkSec: rc.chunkSec || null };
+}
+
+// GET /kit/<file>: the shared kits in <workspace>/kit, so films load one copy (a page's "../../kit/..." resolves here
+// in live preview, and to the same folder under file:// in render.js)
+export function serveKit(req, res, rel) {
+  const base = path.join(baseDir(), 'kit'), f = path.resolve(base, decodeURIComponent(rel || ''));
+  if (!isInside(f, base) || f === base) { res.writeHead(403); return res.end(); }
+  let st; try { st = fs.statSync(f); } catch { res.writeHead(404); return res.end('404'); }
+  if (!st.isFile()) { res.writeHead(404); return res.end('404'); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
 }
 
 // GET /live/<id>/<file>: the project's own files, never cached (a reload must pick up Claude's edits)
