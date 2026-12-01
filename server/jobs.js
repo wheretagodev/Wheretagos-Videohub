@@ -90,6 +90,9 @@ export async function create(body) {
     let chunks = new Set(body.chunks || []);
     for (const [a, b] of body.seconds || []) for (let c = Math.floor(Math.max(0, a) / rc.chunkSec); c <= Math.floor(Math.max(a, b - 1e-6) / rc.chunkSec); c++) chunks.add(c);
     if (job.notes.length) { const ns = listNotes(p).filter(n => job.notes.includes(n.id)); for (const n of ns) { const a = Math.max(0, Math.min(n.t - 0.5, n.at ?? Infinity)), b = Math.max((n.t2 ?? n.t) + 0.5, n.at != null ? n.at + 0.5 : 0); for (let c = Math.floor(a / rc.chunkSec); c <= Math.floor(b / rc.chunkSec); c++) chunks.add(c); } }
+    // chunks that were never rendered (no full render yet, or the film got longer) are rendered too: joining would
+    // otherwise fail at the end with "Only N of M chunks exist"
+    if (!p.studio) for (let c = 0; c < (rc.chunks || 0); c++) if (!fs.existsSync(path.join(chunkDir(p), `c_${String(c).padStart(3, '0')}.mp4`))) chunks.add(c);
     chunks = [...chunks].filter(c => c >= 0 && (rc.chunks == null || c < rc.chunks)).sort((a, b) => a - b);
     if (!chunks.length) throw Object.assign(new Error('Which chunks to re-render is not clear (give notes, seconds or chunks).'), { code: 400 });
     job.chunks = chunks; job.changedRanges = merge(chunks.map(c => [c * rc.chunkSec, Math.min((c + 1) * rc.chunkSec, +rc.env.DUR || Infinity)]));

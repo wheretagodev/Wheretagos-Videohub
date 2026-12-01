@@ -15,7 +15,7 @@ const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve()
 function harness(platform = {}) {
   const base = path.resolve('.test-tmp', 'queue-fixture');
   const files = new Set(), children = [], timers = [], events = [], log = [];
-  let pid = 100, workers = 1, maxParallel = 1, guard = { running: false }, encoder = 'auto';
+  let pid = 100, dur = null, workers = 1, maxParallel = 1, guard = { running: false }, encoder = 'auto';
   const projects = new Map(['p1', 'p2'].map(id => [id, { id, name: id, path: path.join(base, id), studio: base, outDir: path.join(base, 'out', id), outputs: [], render: {} }]));
   const spawn = (cmd, args, opts) => {
     const child = new EventEmitter(); child.pid = ++pid; child.cmd = cmd; child.args = args; child.opts = opts;
@@ -35,7 +35,7 @@ function harness(platform = {}) {
     shellCommand: cmd => ({ file: 'cmd.exe', args: ['/d', '/s', '/c', '"' + cmd + '"'], opts: { windowsVerbatimArguments: true } }),
     killTree: async pid => { spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }); },
     process: { env: {} }, setTimeout: fn => { timers.push(fn); return timers.length; },
-    readJson: (file, fallback) => file.endsWith('project.json') ? { render: { workers } }
+    readJson: (file, fallback) => file.endsWith('project.json') ? { render: { workers, ...(dur ? { env: { DUR: dur } } : {}) } }
       : file.endsWith('manifest.json') ? { dur: 2, fps: 60, chunkFrames: 120, chunkSec: 2 } : fallback,
     writeJson() {}, config: () => ({ maxParallelRenders: maxParallel, render: { encoder } }), ENCODERS, LABELS, PROBE_ORDER, encoderEnv, project: id => projects.get(id),
     guardState: () => guard, guardTrack: () => { }, guardUntrack: () => { }, ramHogsNow: async () => [], ramNote: () => null,
@@ -48,7 +48,7 @@ function harness(platform = {}) {
   vm.createContext(ctx); vm.runInContext(code + '\nglobalThis.queue = {create,cancel,approve,get,pump,spawnLogged,runJob,recipe,procs,executing,onJob,routes};', ctx);
   ctx.queue.onJob(event => events.push(event));
   return { ...ctx.queue, children, events, files, log, projects, timers,
-    setWorkers: value => { workers = value; }, setGuard: value => { guard = value; }, setParallel: value => { maxParallel = value; }, setEncoder: value => { encoder = value; },
+    setWorkers: value => { workers = value; }, setDur: value => { dur = value; }, setGuard: value => { guard = value; }, setParallel: value => { maxParallel = value; }, setEncoder: value => { encoder = value; },
     async close(child, output = '', status = 0) {
       if (status === 0) {
         const p = projects.get(child.args[1]);
@@ -232,6 +232,13 @@ test('a failed or cancelled partial render puts the backed-up chunks back and ne
   assert.ok(h.files.has(path.join(bak, 'c_000.mp4'))); assert.ok(h.files.has(path.join(bak, 'c_000_2.mp4'))); assert.ok(!h.files.has(c0));
   const render = h.children.filter(c => c.cmd === 'node').at(-1); h.cancel(job.id); await h.close(render, '', 1);
   assert.equal(h.get(job.id).state, 'cancelled'); assert.ok(h.files.has(c0)); assert.ok(h.files.has(path.join(bak, 'c_000_2.mp4')));
+});
+
+test('a partial render of a film never rendered in full also renders every missing chunk', async () => {
+  const h = harness(), p = h.projects.get('p2'); Object.assign(p, { studio: null, family: 'A', render: { chunkFrames: 60, fps: 30 } }); h.setDur('7');
+  const dir = path.join(p.path, 'render', 'chunks'); h.files.add(dir); h.files.add(path.join(dir, 'c_001.mp4'));
+  const job = await h.create({ project: 'p2', mode: 'partial', chunks: [2] });
+  assert.deepEqual([...job.chunks], [0, 2, 3]);   // 7 s = 4 chunks; chunk 1 exists, 0 and 3 were never rendered
 });
 
 test('renders by path: a film in Documents\\VideoHub\\films is not ours; one waiting timer however often pump runs', async () => {
