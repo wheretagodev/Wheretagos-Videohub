@@ -125,7 +125,8 @@ export function fitRow(row, { more, host }) {
   // the app shows/hides buttons and changes their text (render progress): refit on those too; text changes inside a
   // [data-fit-static] element (fixed width, e.g. the transport's timecode, rewritten every frame) never refit
   const isStatic = r => r.type !== 'attributes' && !!(r.target.nodeType === 1 ? r.target : r.target.parentElement)?.closest?.('[data-fit-static]');
-  const mo = new MutationObserver(recs => { if (recs.some(r => !isStatic(r))) later(); });
+  // refit shows/hides the "⋯" button itself: reacting to that re-ran refit (a forced layout) on every frame
+  const mo = new MutationObserver(recs => { if (recs.some(r => r.target !== more && !isStatic(r))) later(); });
   mo.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'], characterData: true });
   later();
   return { refit: later, destroy() { ro.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); pop?.close(); } };

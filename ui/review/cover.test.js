@@ -8,8 +8,8 @@ function harness() {
   let isVisible = true, copies = 0, fail = false, sequence = 0;
   const pending = new Map(), saves = [];
   const source = { info: { revision: 'v1' }, displayedTime: 2, duration: 120, seeking: false,
-    snapDisplayed(width) { copies++; assert.equal(width, 480); return { toDataURL: () => 'data:image/jpeg;base64,picture' }; } };
-  const ctx = { setTimeout: fn => { const id = ++sequence; pending.set(id, fn); return id; }, clearTimeout: id => pending.delete(id) };
+    snapDisplayed(width) { copies++; assert.equal(width, 480); return { toBlob: done => done({}) }; } };
+  const ctx = { FileReader: class { readAsDataURL() { this.result = 'data:image/jpeg;base64,picture'; this.onload(); } }, setTimeout: fn => { const id = ++sequence; pending.set(id, fn); return id; }, clearTimeout: id => pending.delete(id) };
   vm.createContext(ctx); vm.runInContext(code, ctx);
   const cover = ctx.createLiveCover({ source, visible: () => isVisible, save: async data => { saves.push(data); if (fail) throw new Error('offline'); } });
   return { source, cover, pending, saves, get copies() { return copies; }, hide() { isVisible = false; }, fail() { fail = true; },
@@ -18,8 +18,8 @@ function harness() {
 
 test('a visible player supplies one small cached cover per revision without a background player', async () => {
   const h = harness(); for (let i = 0; i < 120; i++) h.cover.update();
-  assert.equal(h.copies, 1); assert.equal(h.saves.length, 0);
-  await h.flush(); assert.equal(h.saves.length, 1); assert.equal(h.saves[0].revision, 'v1');
+  assert.equal(h.copies, 0); assert.equal(h.pending.size, 1);
+  await h.flush(); assert.equal(h.copies, 1); assert.equal(h.saves.length, 1); assert.equal(h.saves[0].revision, 'v1');
   h.source.info.revision = 'v2'; h.cover.update(); await h.flush();
   assert.equal(h.copies, 2); assert.equal(h.saves[1].revision, 'v2');
 });
@@ -43,6 +43,13 @@ test('navigation, hidden tabs and changed code cancel a pending cover', async ()
     if (condition === 'revision') h.source.info.revision = 'v2';
     await late(); assert.equal(h.saves.length, 0);
   }
+});
+
+test('playing never copies; a pause copies once after the idle wait', async () => {
+  const h = harness(); h.source.paused = false; h.cover.update(); assert.equal(h.pending.size, 0);
+  h.source.paused = true; h.cover.update(); h.cover.update(); assert.equal(h.pending.size, 1);
+  h.source.paused = false; await h.flush(); assert.equal(h.copies, 0);
+  h.source.paused = true; h.cover.update(); await h.flush(); assert.equal(h.copies, 1); assert.equal(h.saves.length, 1);
 });
 
 test('a failed save cannot cause a per-frame cover retry loop', async () => {

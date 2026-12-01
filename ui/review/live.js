@@ -72,7 +72,8 @@ export function createLiveSource(info, { onStatus } = {}) {
     if (!ready || destroyed) return;
     const a = performance.now();
     const at = t;
-    try { win.renderOut(at); displayedTime = at; } catch (e) { status({ state: 'error', error: e.message }); return; }
+    // VH_PLAYING: a page may skip costly effects that are invisible in motion (paused frames, notes and renders keep them)
+    try { win.VH_PLAYING = !paused; win.renderOut(at); displayedTime = at; } catch (e) { status({ state: 'error', error: e.message }); return; }
     drawMs = drawMs * 0.8 + (performance.now() - a) * 0.2;
     frames++;
     const cbs = rvfc; rvfc = []; for (const cb of cbs) try { cb(performance.now(), { mediaTime: at }); } catch { }
@@ -162,7 +163,7 @@ export function createLiveSource(info, { onStatus } = {}) {
     if (!ready || destroyed) return null;
     const keep = displayedTime;
     try {
-      win.renderOut(clampTime(at));
+      win.VH_PLAYING = false; win.renderOut(clampTime(at));
       return copyPicture(width);
     } catch (e) { status({ state: 'error', error: e.message }); return null; }
     finally { try { win.renderOut(keep); } catch (e) { status({ state: 'error', error: e.message }); } }

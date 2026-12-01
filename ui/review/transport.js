@@ -209,8 +209,10 @@ export function createTransport(ctx) {
     const f = Math.floor(t * fps() + 1e-4), cs = ctx.chunkSec?.();
     const txt = `${fmtTC(t)} · frame ${f}${cs ? ' · chunk ' + Math.floor(t / cs) : ''}`;
     if (txt !== tcText) { tcText = txt; tc.textContent = txt; }
-    const p = ctx.paused() ? '▶' : '⏸'; if (playBtn.textContent !== p) playBtn.textContent = p;
-    const m = ctx.muted() || ctx.volume() === 0 ? '🔇' : '🔊'; if (muteBtn.textContent !== m) muteBtn.textContent = m;
+    // compare with what was last written, not textContent: the icon swapper turns emoji into SVG, so the text never
+    // matched and the buttons were rewritten (and the toolbar re-measured) on every frame while playing
+    const p = ctx.paused() ? '▶' : '⏸'; if (playBtn.dataset.v !== p) { playBtn.dataset.v = p; playBtn.textContent = p; }
+    const m = ctx.muted() || ctx.volume() === 0 ? '🔇' : '🔊'; if (muteBtn.dataset.v !== m) { muteBtn.dataset.v = m; muteBtn.textContent = m; }
     if (document.activeElement !== vol && Math.abs(+vol.value - ctx.volume()) > 0.001) vol.value = ctx.volume();
     setHidden(ccBtn, !ctx.captionsAvailable()); ccBtn.classList.toggle('on', !!ctx.captionsOn?.());
   }

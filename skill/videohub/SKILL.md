@@ -62,7 +62,9 @@ themselves when it is not running.
    keeps `env.DUR`).
 4. Check it yourself cheaply with `hub_snap({project, times:[…]})`: one contact-sheet image instead of many stills, never a
    full render. A page may define `window.VH_QA(t)` returning a list of problems (off-palette colours, assets outside the
-   9:16 safe area, loop seams); `hub_snap` reports them per still.
+   9:16 safe area, loop seams); `hub_snap` reports them per still. Keep the live preview at full frame rate: avoid canvas
+   `filter: blur()` / big `shadowBlur` on many shapes, or skip them while `window.VH_PLAYING` is true (set only while the
+   preview plays; paused frames and renders keep them).
 5. Motion blur for the final render only: save `render:{env:{MBLUR:"3"}}` (2–4 sub-frames averaged per frame; the render
    takes that many times longer, the live preview is unchanged). Use it for fast moves, whip pans and action.
 

@@ -126,7 +126,9 @@ Read from the source: `FPS = 60` or `FPS = +(process.env.FPS || 60)` (fps), `CH 
 `process.env.FPS` (offered in the render dialog), `process.env.WK` (workers), `process.env.VIDEOHUB_ENCODER` (the
 render dialog offers the encoder). The template's script also takes `process.env.MBLUR=N` (final renders only: N
 sub-frames per frame, averaged, for motion blur), and in `snap` mode writes `snaps/qa.json` when the page defines
-`window.VH_QA(t)`, which returns a list of problems (`hub_snap` reports them). How the template's script renders fast without losing quality (frames straight from
+`window.VH_QA(t)`, which returns a list of problems (`hub_snap` reports them). While VideoHub's live preview plays, it sets
+`window.VH_PLAYING = true` before each `renderOut(t)`: a page may then skip costly effects that are invisible at preview
+size in motion (a canvas `filter: blur()` re-blurs every shape drawn under it). Paused frames, notes and renders never set it. How the template's script renders fast without losing quality (frames straight from
 a single full-size canvas, else PNG screenshots; graphics-card encoders): [RENDER-SPEED.md](RENDER-SPEED.md).
 
 ### 4.2 Chunks and partial re-renders (family A)
