@@ -35,19 +35,19 @@ function loadPuppeteer() {
   console.error('puppeteer-core not found: run "npm install" in this folder (or render through VideoHub, which ships it).');
   process.exit(2);
 }
-// the browser: CHROME env (the film's own choice), else the hub's browser (VIDEOHUB_BROWSER), else Edge/Chrome/Chromium
-function browserPath() {
+// the browsers to try, in order: CHROME env (the film's own choice), the hub's browser (VIDEOHUB_BROWSER), Edge/Chrome/Chromium
+function browserPaths() {
   const c = [process.env.CHROME, process.env.VIDEOHUB_BROWSER,
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
     'C:/Program Files/Google/Chrome/Application/chrome.exe', path.join(os.homedir(), 'AppData/Local/Google/Chrome/Application/chrome.exe')].filter(Boolean);
   for (const dir of (process.env.PATH || '').split(path.delimiter)) for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'microsoft-edge-stable']) { if (dir && !/snap|flatpak/i.test(dir)) c.push(path.join(dir, name)); }
   for (const dir of ['/Applications', path.join(os.homedir(), 'Applications')]) for (const name of ['Google Chrome', 'Microsoft Edge', 'Chromium']) c.push(path.join(dir, name + '.app', 'Contents', 'MacOS', name));
-  const f = c.find(x => {
+  const f = [...new Set(c)].filter(x => {
     if (!fs.existsSync(x) || /[\\/](snap|flatpak)[\\/]/i.test(x)) return false;
     try { const real = fs.realpathSync(x), st = fs.statSync(real); if (!st.isFile() || /[\\/](snap|flatpak)[\\/]/i.test(real)) return false; fs.accessSync(real, fs.constants.X_OK); if (st.size < 65536 && /snap run|\/snap\/|flatpak run/.test(String(fs.readFileSync(real, 'utf8')))) return false; } catch { return false; }
     return true;
   });
-  if (!f) { console.error('No native Edge, Chrome or Chromium found (set VIDEOHUB_BROWSER to its executable).'); process.exit(2); }
+  if (!f.length) { console.error('No native Edge, Chrome or Chromium found (set VIDEOHUB_BROWSER to its executable).'); process.exit(2); }
   return f;
 }
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
@@ -267,11 +267,13 @@ async function shotChunk(w, a, b, tmp, hold) {
 }
 
 (async () => {
-  const puppeteer = loadPuppeteer(), exe = browserPath();
+  const puppeteer = loadPuppeteer(), exes = browserPaths();
   // 2D canvases are drawn in software: Chromium moves a canvas that is read back often (the raw path) to software
   // drawing anyway, and with both paths on the same rasteriser raw frames and screenshots are pixel-identical (WebGL is
   // not affected)
-  const launch = () => puppeteer.launch({ executablePath: exe, headless: 'new', protocolTimeout: 0, args: ['--allow-file-access-from-files', '--force-device-scale-factor=1', '--hide-scrollbars', '--disable-accelerated-2d-canvas'] });
+  // a browser that will not start (Edge mid-update exits at once with code 0) hands over to the next one found
+  const launch = async () => { for (;;) { const exe = exes[0]; try { return await puppeteer.launch({ executablePath: exe, headless: 'new', protocolTimeout: 0, args: ['--allow-file-access-from-files', '--force-device-scale-factor=1', '--hide-scrollbars', '--disable-accelerated-2d-canvas'] }); }
+    catch (e) { if (exes.length < 2) throw e; if (exes[0] === exe) { exes.shift(); console.error(`${exe} did not start (${String(e.message).split('\n')[0].trim()}); using ${exes[0]}`); } } } };
 
   if (process.argv[2] === 'snap') {
     const br = await launch(), w = await openPage(br, null, 0); fs.mkdirSync('snaps', { recursive: true });

@@ -81,14 +81,18 @@ test('VAAPI render filtering keeps conversion and hardware upload in one filter 
 
 test('copied render scripts honor native browser overrides and discover macOS applications', () => {
   const source = fs.readFileSync(new URL('../templates/new-film/render.js', import.meta.url), 'utf8');
-  const body = source.slice(source.indexOf('function browserPath()'), source.indexOf('const FFMPEG'));
+  const body = source.slice(source.indexOf('function browserPaths()'), source.indexOf('const FFMPEG'));
   function pick(env, present) {
     const files = new Set(present), ctx = { fs: { existsSync: p => files.has(p), realpathSync: p => p, statSync: () => ({size:100000,isFile:()=>true}), accessSync(){}, constants:{X_OK:1} }, path: path.posix, os: {homedir:()=>'/home/me'}, process:{env,exit:()=>{throw Error('no browser')}},console:{error(){}} };
-    vm.createContext(ctx); vm.runInContext(body,ctx); return ctx.browserPath();
+    vm.createContext(ctx); vm.runInContext(body,ctx); return ctx.browserPaths()[0];
   }
   const mac = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   assert.equal(pick({VIDEOHUB_BROWSER:'/native/browser'}, ['/native/browser',mac]),'/native/browser');
   assert.equal(pick({},[mac]),mac);
   assert.equal(pick({PATH:'/usr/bin'},['/usr/bin/chromium']),'/usr/bin/chromium');
   assert.throws(()=>pick({PATH:'/snap/bin'},['/snap/bin/chromium']),/no browser/);
+  // every usable browser is listed once, the override first, so a launch failure can move on to the next
+  const vm2 = { fs: { existsSync: () => true, realpathSync: p => p, statSync: () => ({size:100000,isFile:()=>true}), accessSync(){}, constants:{X_OK:1} }, path: path.posix, os: {homedir:()=>'/home/me'}, process:{env:{VIDEOHUB_BROWSER:'/opt/a', CHROME:'/opt/a'}}, console:{error(){}} };
+  vm.createContext(vm2); vm.runInContext(body, vm2); const all = vm2.browserPaths();
+  assert.equal(all[0], '/opt/a'); assert.equal(all.filter(p => p === '/opt/a').length, 1); assert.ok(all.length > 1);
 });
