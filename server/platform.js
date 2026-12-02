@@ -46,7 +46,7 @@ const findBrowser = () => {
  return {edge:TOOLS.edge,chrome:TOOLS.chrome,chromium:null,path:override||TOOLS.edge||TOOLS.chrome};
 };
 function detached(file,args,opts={}) { if(env.VIDEOHUB_NO_WINDOW) return Promise.resolve(); return new Promise((resolve,reject)=>{try { const c=spawn(file,args,{detached:true,stdio:'ignore',windowsHide:true,...opts}); c.once('error',reject); c.once('spawn',()=>{c.unref();resolve();}); }catch(e){reject(e);} }); }
-function openUrlWindow(url) { const exe=findBrowser().path; return exe ? detached(exe,['--app='+url],{windowsHide:false}) : detached('cmd',['/c','start','',url]); }
+function openUrlWindow(url,{tab=false}={}) { const exe=!tab&&findBrowser().path; return exe ? detached(exe,['--app='+url],{windowsHide:false}) : detached('cmd',['/c','start','',url]); }
 // windowsHide:false: Explorer passes a hidden show state on to the window (or player) it opens, which then never appears
 function fileOpenPlan(target,{select=false}={}) { target=path.win32.normalize(target); return { command:'explorer.exe',args:[select?'/select,"'+target+'"':'"'+target+'"'],opts:{windowsVerbatimArguments:true,windowsHide:false} }; }
 function reveal(target,{select=false}={}) { const p=fileOpenPlan(target,{select}); return detached(p.command,p.args,p.opts); }
@@ -368,8 +368,8 @@ function createUnixPlatform({ osName: OS, env, home, temp, fs, os, path, spawn, 
     }
     const p = fileOpenPlan(target, { select }); return launch(p.command, p.args);
   }
-  const openUrlWindow = url => {
-    const b = findBrowser().path; if (!b) return openPath(url);
+  const openUrlWindow = (url, { tab = false } = {}) => {
+    const b = !tab && findBrowser().path; if (!b) return openPath(url);
     const appEnd = b.indexOf('.app/');
     return IS_MAC && appEnd >= 0 ? launch('open', ['-na', b.slice(0, appEnd + 4), '--args', '--app=' + url]) : launch(b, ['--app=' + url]);
   };

@@ -366,7 +366,7 @@ route('POST', '/api/show', async (req) => {
   if (process.env.VIDEOHUB_GUARD !== 'off') ensureGuard().catch(() => { });
   if (clients.size) { broadcast('navigate', { hash }); return { ok: true, how: 'window' }; }
   if (process.env.VIDEOHUB_NO_WINDOW) return { ok: true, how: 'none' };
-  await openUrlWindow(`http://127.0.0.1:${port}/${hash}`);
+  await openUrlWindow(`http://127.0.0.1:${port}/${hash}`, { tab: config().openAs === 'tab' });
   return { ok: true, how: 'opened' };
 });
 

@@ -26,6 +26,7 @@ test('Windows platform retains OneDrive-aware folders, tools and browser order',
   assert.equal(h.dirs.guard, 'C:\\Users\\me\\AppData\\Roaming\\RenderGuard');
   assert.equal(h.findTool('ffmpeg'), 'C:\\ffmpeg\\bin\\ffmpeg.exe'); assert.equal(h.findBrowser().path, edge);
   h.openUrlWindow('http://127.0.0.1:7799'); assert.equal(h.calls[0].file, edge); assert.deepEqual(h.calls[0].args, ['--app=http://127.0.0.1:7799']);
+  h.openUrlWindow('http://127.0.0.1:7799', { tab: true }); assert.equal(h.calls[1].file, 'cmd'); assert.deepEqual(h.calls[1].args, ['/c', 'start', '', 'http://127.0.0.1:7799']);   // a tab in the default browser
 });
 
 test('Windows shell and file actions preserve verbatim quoting', () => {

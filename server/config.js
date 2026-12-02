@@ -113,6 +113,8 @@ function normalise(c, port) {
   c.port = /^\d{1,5}$/.test(String(c.port)) && +c.port > 0 && +c.port < 65536 ? +c.port : port;
   const r = c.render && typeof c.render === 'object' && !Array.isArray(c.render) ? c.render : {};
   c.render = { ...r, encoder: ENCODERS.includes(r.encoder) ? r.encoder : 'auto' };
+  // how VideoHub opens: its own app window (default) or a tab in the default browser (no extra browser window)
+  c.openAs = c.openAs === 'tab' ? 'tab' : 'window';
   return c;
 }
 export function saveConfig(patch) {

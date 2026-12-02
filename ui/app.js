@@ -725,6 +725,7 @@ async function settingsPage(page) {
   const dTpl = dirField('Your thumbnail templates', ts.templatesDir);
   const dSty = dirField('Thumbnail style references', ts.styleRefsDir);
   const dStu = dirField('3D studio engine (optional)', c.studioDir, 'only for ready-made sound effects and studio scenes');
+  const openSel = h('select', {}, h('option', { value: 'window', selected: c.openAs !== 'tab' }, 'Its own app window'), h('option', { value: 'tab', selected: c.openAs === 'tab' }, 'A tab in my default browser'));
   const skipIn = h('input', { value: (c.skipFolders || []).join(', '), style: { width: '420px' } });
   const I = c.integrations || {};
   const okRow = (name, ok, text) => [h('div', { class: 'k' }, name), h('div', {}, ok ? h('span', { class: 'green' }, '✓ ') : h('span', { class: 'muted' }, '— '), text)];
@@ -744,11 +745,13 @@ async function settingsPage(page) {
     h('h2', {}, 'Archive folder'), h('div', { class: 'sub' }, 'Old versions are moved here instead of being deleted.'), h('div', { class: 'row', style: { marginTop: '6px' } }, arch, folderButton(() => arch.value.trim(), (p) => { arch.value = p; }, 'Choose archive folder')),
     h('h2', {}, 'Other folders'), h('div', { class: 'panel' }, dOut.row, dSnd.row, dTh.row, dTpl.row, dSty.row, dStu.row),
     h('h2', {}, 'Render queue'), par,
+    h('h2', {}, 'How VideoHub opens'), h('div', { class: 'sub' }, 'A tab in your usual browser uses no extra browser window. The app window is a separate Edge or Chrome window without tabs. Applies the next time VideoHub opens.'),
+    h('div', { class: 'row', style: { marginTop: '6px' } }, openSel),
     h('h2', {}, 'Tools'), h('div', { class: 'panel kv' }, Object.entries(c.tools).map(([k, v]) => [h('div', { class: 'k' }, k), h('div', { class: 'mono' }, v || h('span', { class: 'red' }, 'not found'))])),
     h('div', { class: 'row', style: { marginTop: '20px' } }, h('button', { class: 'primary', onclick: async () => {
       const v = (i) => i.inp.value.trim() || null;
       try {
-        const saved = await api('/api/config', { method: 'POST', body: { agentName: agentIn.value, roots, archiveDir: arch.value.trim(), maxParallelRenders: +par.value,
+        const saved = await api('/api/config', { method: 'POST', body: { agentName: agentIn.value, roots, archiveDir: arch.value.trim(), maxParallelRenders: +par.value, openAs: openSel.value,
           outputsDir: v(dOut), soundLibDir: v(dSnd), studioDir: v(dStu), skipFolders: skipIn.value.split(',').map(s => s.trim()).filter(Boolean),
           thumbstudio: { ...ts, globalDir: v(dTh) || ts.globalDir, templatesDir: v(dTpl) || ts.templatesDir, styleRefsDir: v(dSty) || ts.styleRefsDir } } });
         agentIn.value = setAgentName(saved.agentName); toast('Saved, rescanning…');

@@ -184,6 +184,7 @@ test('Linux launcher, shell and autostart entries keep arguments separate and id
   assert.deepEqual(h.shellCommand('node render.js "a b"'), { file: '/bin/sh', args: ['-c', 'node render.js "a b"'], opts: {} });
   assert.equal(h.renderSpawnOptions.detached, true);
   await h.openUrlWindow('http://127.0.0.1:7799'); assert.deepEqual(h.spawned[0].args, ['--app=http://127.0.0.1:7799']);
+  await h.openUrlWindow('http://127.0.0.1:7799', { tab: true }); assert.ok(!h.spawned[1].args.includes('--app=http://127.0.0.1:7799')); assert.ok(h.spawned[1].args.includes('http://127.0.0.1:7799'));   // a tab in the default browser
   await h.setAutostart(true); assert.equal(await h.getAutostart(), true);
   const entry = h.files.get('/home/me/.config/autostart/videohub.desktop').text;
   const node = '"' + process.execPath.replace(/[%]/g, '%%').replace(/[\\"$`]/g, '\\$&') + '"';

@@ -184,7 +184,7 @@ export async function runInstaller(options, { hub = ROOT, platform = platformDef
       if (!ping) throw new Error('VideoHub did not start: ' + (spawnError?.message || 'check Node.js and data/config.json'));
       if (ping.app !== 'videohub' || ping.pid !== c.pid) throw new Error('Another program acquired the VideoHub port; no window was opened');
     }
-    if (!options.server) await platform.openUrlWindow(base);
+    if (!options.server) await platform.openUrlWindow(base, { tab: settings(install).openAs === 'tab' });
     say('VideoHub is available at ' + base);
   };
   try {
