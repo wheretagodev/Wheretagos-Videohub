@@ -42,7 +42,7 @@ function browserPaths() {
     'C:/Program Files/Google/Chrome/Application/chrome.exe', path.join(os.homedir(), 'AppData/Local/Google/Chrome/Application/chrome.exe')].filter(Boolean);
   for (const dir of (process.env.PATH || '').split(path.delimiter)) for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'microsoft-edge-stable']) { if (dir && !/snap|flatpak/i.test(dir)) c.push(path.join(dir, name)); }
   for (const dir of ['/Applications', path.join(os.homedir(), 'Applications')]) for (const name of ['Google Chrome', 'Microsoft Edge', 'Chromium']) c.push(path.join(dir, name + '.app', 'Contents', 'MacOS', name));
-  const f = [...new Set(c)].filter(x => {
+  const f = [...new Set(c.map(x => path.normalize(x)))].filter(x => {
     if (!fs.existsSync(x) || /[\\/](snap|flatpak)[\\/]/i.test(x)) return false;
     try { const real = fs.realpathSync(x), st = fs.statSync(real); if (!st.isFile() || /[\\/](snap|flatpak)[\\/]/i.test(real)) return false; fs.accessSync(real, fs.constants.X_OK); if (st.size < 65536 && /snap run|\/snap\/|flatpak run/.test(String(fs.readFileSync(real, 'utf8')))) return false; } catch { return false; }
     return true;
@@ -273,7 +273,8 @@ async function shotChunk(w, a, b, tmp, hold) {
   // not affected)
   // a browser that will not start (Edge mid-update exits at once with code 0) hands over to the next one found
   const launch = async () => { for (;;) { const exe = exes[0]; try { return await puppeteer.launch({ executablePath: exe, headless: 'new', protocolTimeout: 0, args: ['--allow-file-access-from-files', '--force-device-scale-factor=1', '--hide-scrollbars', '--disable-accelerated-2d-canvas'] }); }
-    catch (e) { if (exes.length < 2) throw e; if (exes[0] === exe) { exes.shift(); console.error(`${exe} did not start (${String(e.message).split('\n')[0].trim()}); using ${exes[0]}`); } } } };
+    // workers launch at the same time: one that finds the list already moved on just tries the next browser
+    catch (e) { if (exes[0] !== exe) continue; if (exes.length < 2) throw e; exes.shift(); console.error(`${exe} did not start (${String(e.message).split('\n')[0].trim()}); using ${exes[0]}`); } } };
 
   if (process.argv[2] === 'snap') {
     const br = await launch(), w = await openPage(br, null, 0); fs.mkdirSync('snaps', { recursive: true });
