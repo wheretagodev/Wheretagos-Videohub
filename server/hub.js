@@ -430,7 +430,7 @@ setInterval(async () => {
   const g = guardState();
   if (clients.size || jobs.busy() || cleanStatus()?.state === 'running' || notesApi.busyPictures() || media.makingCopies() || index().scanning || (!GUARD_OFF && g.running && (g.renders || []).length)) { lastUse = Date.now(); return; }
   if (Date.now() - lastUse < IDLE_MS || await alwaysOn()) return;
-  console.log('VideoHub: not in use, closing together with the render protection.');
+  console.log('VideoHub: not in use, closing together with the render protection.'); hubLog(`closing: no window or job for ${Math.round(IDLE_MS / 1000)} s (by design; any hub_* tool or the launcher starts it again)`);
   if (!GUARD_OFF) await quitGuard().catch(() => { });
   process.exit(0);
 }, 20e3).unref();
