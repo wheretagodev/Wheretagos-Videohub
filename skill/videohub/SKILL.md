@@ -20,7 +20,7 @@ frames, draws on them and leaves notes, and where renders are queued one at a ti
 | `hub_note_update({id, status:"fixed", reply})` | After fixing a note; reply = one sentence of what changed. Several at once: `many:[{id, reply}]`. |
 | Edit page | Real footage: the user cuts MP4/MOV, AI clips, pictures, music and titles on a timeline (`.videohub/edit.json`, files in `<project>/media`). Put AI-generated clips for a project into its `media/` folder so they show up there. Export only when asked: `hub_render({project, mode:"edit", wait:true})`. |
 | `hub_export_resolve({project?})` | The newest video as a DaVinci Resolve timeline (`export/<name>.otio`) with scenes + notes as markers (+ a marker EDL). Only when the user wants to finish in Resolve. |
-| `hub_render({mode, notes?, seconds?, chunks?, wait:true})` | Queue a render — only when the user asked for one. `partial` re-renders only the chunks the notes touch. |
+| `hub_render({mode, notes?, seconds?, chunks?, small?, wait:true})` | Queue a render — only when the user asked for one. `partial` re-renders only the chunks the notes touch (and any chunk never rendered). `small:true` also makes a small upload copy (`… small.mp4`). |
 | `hub_job({id, wait:true})` | Wait for / check a render. |
 | `hub_register_version({file, changedRanges?, note?})` | Register a video made outside the queue. |
 | `hub_cleanup()` | What can be cleaned up (the user approves it in VideoHub; never delete yourself). |

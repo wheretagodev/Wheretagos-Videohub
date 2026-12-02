@@ -532,7 +532,7 @@ async function rendersPage(page) {
       return h('tr', { 'data-active-render': row.key },
         h('td', {}, h('b', {}, label), h('div', { class: 'dim' }, session), h('div', { class: 'dim render-start' }, row.state === 'queued' ? 'Waiting in queue' : startText)),
         h('td', { class: 'muted' }, r?.what || (j?.mode + (j?.chunks?.length ? ' · ' + j.chunks.length + ' chunks' : '')),
-          j?.phase ? h('div', { class: 'dim' }, ({ prepare: 'Preparing', render: 'Drawing frames', validate: 'Checking chunks', concat: 'Joining video', audio: 'Adding audio', register: 'Saving output' })[j.phase] || '') : null),
+          j?.phase ? h('div', { class: 'dim' }, ({ prepare: 'Preparing', render: 'Drawing frames', validate: 'Checking chunks', concat: 'Joining video', audio: 'Adding audio', register: 'Saving output', small: 'Making the small copy' })[j.phase] || '') : null),
         h('td', {}, row.state === 'queued' ? (j.needsApproval ? h('div', {}, h('span', { class: 'accent' }, 'Needs your approval'), h('div', { class: 'dim', title: j.cmd, style: { fontFamily: 'var(--mono)', fontSize: '11.5px', maxWidth: '420px', overflowWrap: 'anywhere' } }, j.cmd)) : h('span', { class: 'muted' }, j.waiting || 'Queued (' + (j.position || '—') + ')')) :
           row.state === 'paused' ? h('span', { class: 'red' }, '⏸ Paused') :
           h('div', { class: 'row' }, r?.slow ? h('span', { class: 'accent' }, '🐢 Slow') : null,

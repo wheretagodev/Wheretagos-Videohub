@@ -261,6 +261,11 @@ async function rawChunk(w, a, b, tmp, hold) {
   ff.stdin.end(); return { ff, code: await closed };
 }
 async function shotChunk(w, a, b, tmp, hold) {
+  // a render switched to screenshots mid-way once captured the picture at 22 % in a black frame: the page had lost its
+  // VW x VH size. Set it again and check the canvas fills the frame, or fail instead of saving a broken chunk.
+  await w.page.setViewport({ width: VW, height: VH, deviceScaleFactor: 1 });
+  const box = await w.page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].sort((x, y) => y.width * y.height - x.width * x.height)[0]; if (!c) return null; const r = c.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+  if (box && (Math.abs(box[0]) > 1 || Math.abs(box[1]) > 1 || Math.abs(box[2] - VW) > 1 || Math.abs(box[3] - VH) > 1)) throw new Error(`the canvas shows at ${box.map(Math.round).join(',')} instead of 0,0,${VW},${VH}; screenshots would not hold the whole picture`);
   const ff = hold.ff = encoder('png', tmp), closed = new Promise(r => ff.on('close', r));
   for (let f = a * MB; f < b * MB; f++) { const buf = await w.shot(f / SUB); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
   ff.stdin.end(); return { ff, code: await closed };

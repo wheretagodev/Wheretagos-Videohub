@@ -106,6 +106,7 @@ export async function create(body) {
     job.env.PREVIEW = '1';
   }
   job.dur = +rc.env.DUR || null;
+  if (body.small && !['command', 'preview'].includes(mode)) job.small = true;
   if (body.copyTo && mode !== 'command') {
     if (!path.isAbsolute(String(body.copyTo))) throw Object.assign(new Error('The copy folder must be a full path (e.g. D:\\Videos)'), { code: 400 });
     job.copyTo = path.resolve(String(body.copyTo));
@@ -405,6 +406,17 @@ async function finish(p, job) {
       let dst = path.join(job.copyTo, base + ext); for (let i = 2; fs.existsSync(dst); i++) dst = path.join(job.copyTo, `${base}_${i}${ext}`);
       await fs.promises.copyFile(job.outputPath, dst); job.copiedTo = dst;
     } catch (e) { job.copyError = e.message; }
+  }
+  // "Small copy for upload": a second, much smaller MP4 beside the outputs-folder entry (and the copy folder); the master
+  // keeps its near-lossless quality for partial re-renders. Phone apps re-encode uploads anyway.
+  if (job.small && job.outputPath) {
+    setPhase(job, 'small');
+    const at = job.linkedTo || job.outputPath, dst = path.join(path.dirname(at), path.basename(at, path.extname(at)) + ' small.mp4');
+    const { code } = await spawnLogged(job, TOOLS.ffmpeg, ['-y', '-loglevel', 'error', '-i', job.outputPath, '-map', '0:v:0', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-maxrate', '8M', '-bufsize', '16M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', dst]);
+    if (code === 0 && fs.existsSync(dst)) {
+      job.smallPath = dst;
+      if (job.copiedTo) try { await fs.promises.copyFile(dst, path.join(path.dirname(job.copiedTo), path.basename(job.copiedTo, path.extname(job.copiedTo)) + ' small.mp4')); } catch (e) { job.copyError = e.message; }
+    } else job.smallError = `The small copy failed (ffmpeg ended with code ${code})`;
   }
   await rescanProject(p.id).catch(() => { });
   assertActive(job); setPhase(job, 'done');

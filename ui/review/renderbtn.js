@@ -74,9 +74,14 @@ export function createRenderButton(p, { notes }) {
     let lastDir = ''; try { lastDir = localStorage.getItem('vh-copyto-last') || ''; } catch { }
     const copyIn = h('input', { type: 'text', value: copyTo, placeholder: 'not selected (project folder only)', oninput: e => { copyTo = e.target.value.trim(); }, style: { flex: '1', minWidth: '0' } });
     const pick = folderButton(() => copyTo || lastDir || null, (p) => { copyTo = p; copyIn.value = p; }, 'Which folder should the MP4 be saved to?', '📂 Choose folder…');
+    // a second, small MP4 for uploading (TikTok / Reels / Shorts re-encode anyway); remembered for next time
+    let small = false; try { small = localStorage.getItem('vh-small') === '1'; } catch { }
+    const smallBox = h('label', { class: 'row', style: { gap: '6px', marginTop: '6px', alignItems: 'center', fontSize: '12.5px' } },
+      h('input', { type: 'checkbox', checked: small, onchange: e => { small = e.target.checked; } }),
+      h('span', {}, 'Also make a small copy for uploading (about 35 MB per minute, "… small.mp4" next to the video)'));
     const outBox = h('div', { class: 'rout' },
       h('div', {}, h('span', { class: 'dim' }, 'Output file: '), fileEl), h('div', {}, h('span', { class: 'dim', style: { fontSize: '12px' } }, 'Folder: '), dirEl),
-      h('div', { class: 'row', style: { gap: '6px', marginTop: '6px', alignItems: 'center' } }, h('span', { class: 'dim', style: { fontSize: '12.5px', whiteSpace: 'nowrap' } }, 'Also save the MP4 to:'), copyIn, pick, h('button', { type: 'button', class: 'ghost', title: 'Do not copy', onclick: () => { copyTo = ''; copyIn.value = ''; } }, '✕')));
+      h('div', { class: 'row', style: { gap: '6px', marginTop: '6px', alignItems: 'center' } }, h('span', { class: 'dim', style: { fontSize: '12.5px', whiteSpace: 'nowrap' } }, 'Also save the MP4 to:'), copyIn, pick, h('button', { type: 'button', class: 'ghost', title: 'Do not copy', onclick: () => { copyTo = ''; copyIn.value = ''; } }, '✕')), smallBox);
     updInfo();
     const ok = await confirmBox('Render', h('div', { class: 'rdialog' },
       canPart ? opt('partial', `Only the fixed parts (${fixed.length} note${fixed.length === 1 ? '' : 's'})`, 'Re-render the 2-second chunks touched by notes, then join the film. Review just the changes in the new version.') : null,
@@ -91,7 +96,8 @@ export function createRenderButton(p, { notes }) {
       const env = {};
       if (set.fps && mode === 'full' && set.fps !== ro.fps?.default) env.FPS = String(set.fps);
       if (ro.codecs && set.codec !== (ro.codecDefault || 'auto')) env[ro.codecEnv || 'CODEC'] = set.codec;
-      job = await api('/api/jobs', { method: 'POST', body: { project: id, mode, notes: mode === 'partial' ? fixed : [], workers: set.workers, env, copyTo: copyTo || undefined } });
+      job = await api('/api/jobs', { method: 'POST', body: { project: id, mode, notes: mode === 'partial' ? fixed : [], workers: set.workers, env, copyTo: copyTo || undefined, small: mode !== 'preview' && small } });
+      try { localStorage.setItem('vh-small', small ? '1' : '0'); } catch { }
       try { if (copyTo) { localStorage.setItem('vh-copyto-' + id, copyTo); localStorage.setItem('vh-copyto-last', copyTo); } else localStorage.removeItem('vh-copyto-' + id); } catch { }
       show(); toast(mode === 'partial' ? `Partial render queued: ${job.chunks?.length || ''} chunks` : mode === 'preview' ? 'Preview render queued' : 'Full render queued');
       if (job.ramNote) toast(job.ramNote);

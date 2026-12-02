@@ -196,6 +196,7 @@ export const TOOLS = {
       chunks: z.array(z.number()).optional().describe('Chunk numbers (partial)'),
       env: z.record(z.string(), z.string()).optional(),
       copyTo: z.string().optional().describe('Also copy the result into this folder when done (full path); the original stays in the project'),
+      small: z.boolean().optional().describe('Also make a small MP4 for uploading ("… small.mp4" beside the video in the outputs folder)'),
       workers: z.number().optional(),
       cmd: z.string().optional().describe('mode command: the command line (runs in the project folder)'),
       output: z.string().optional().describe('mode command: the video it makes (relative to the project folder)'),
@@ -204,7 +205,7 @@ export const TOOLS = {
     },
     run: async a => {
       const p = await resolve(a.project);
-      const j = await call('POST', '/api/jobs', { project: p.id, mode: a.mode || 'partial', notes: a.notes, seconds: a.seconds, chunks: a.chunks, env: a.env, workers: a.workers, cmd: a.cmd, output: a.output, note: a.note, copyTo: a.copyTo, session: BY_AGENT });
+      const j = await call('POST', '/api/jobs', { project: p.id, mode: a.mode || 'partial', notes: a.notes, seconds: a.seconds, chunks: a.chunks, env: a.env, workers: a.workers, cmd: a.cmd, output: a.output, note: a.note, copyTo: a.copyTo, small: a.small, session: BY_AGENT });
       const head = `Job ${j.id} queued (position ${j.position}) · ${j.mode}${j.chunks ? ` · ${j.chunks.length} chunk${j.chunks.length === 1 ? '' : 's'} (${j.chunks.join(',')}) = ${j.changedRanges.map(([x, y]) => TC(x) + '–' + TC(y)).join(', ')}` : ''}` +
         (j.ramNote ? `\n${j.ramNote} → Tell the user this in one sentence; never close the program yourself.` : '');
       if (j.needsApproval) return head + '\nThis is a custom command, so it does NOT run until the user approves it in VideoHub (Renders page: it shows the command with Approve / Cancel). Tell the user that now, in one sentence, then check with hub_job({id:"' + j.id + '", wait:true}).';
@@ -224,7 +225,7 @@ export const TOOLS = {
       if (j.error) parts.push('Error: ' + j.error);
       if (j.log) parts.push('Log: ' + j.log);
       if (j.state === 'done') parts.push('The user checks the new version in VideoHub with "Watch only the changes"; do not re-review the whole film.');
-      if (j.state === 'done' && j.outputPath) parts.push(`Full path: ${j.outputPath}${j.copiedTo ? ` (copy: ${j.copiedTo})` : ''}${j.linkedTo ? `\nIn the outputs folder: ${j.linkedTo}` : ''}\nIt is listed in VideoHub > Renders > "Recent renders" (▶ Watch / 📂 Show in folder); no need to show the video in the chat, the path is enough.`);
+      if (j.state === 'done' && j.outputPath) parts.push(`Full path: ${j.outputPath}${j.copiedTo ? ` (copy: ${j.copiedTo})` : ''}${j.linkedTo ? `\nIn the outputs folder: ${j.linkedTo}` : ''}${j.smallPath ? `\nSmall copy for uploading: ${j.smallPath}` : ''}${j.smallError ? `\n${j.smallError}` : ''}\nIt is listed in VideoHub > Renders > "Recent renders" (▶ Watch / 📂 Show in folder); no need to show the video in the chat, the path is enough.`);
       return parts.join('\n');
     },
   },

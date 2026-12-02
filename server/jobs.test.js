@@ -72,6 +72,19 @@ test('studio honors one requested worker and tracks concatenation and audio phas
   assert.ok(h.get(job.id).phaseSeconds.render >= 0); assert.ok(h.get(job.id).phaseSeconds.audio >= 0);
 });
 
+test('a render with "small" makes a small upload copy after the final video; without it, none', async () => {
+  for (const small of [true, false]) {
+    const h = harness(), job = await h.create({ project: 'p1', mode: 'full', small }); await flush();
+    await h.close(h.children[0], '1/1 chunks to render\nchunk 0 ok, 1 done of 1\n');
+    await h.close(h.children.at(-1)); await h.close(h.children.at(-1));   // join, then sound
+    const last = h.children.at(-1);
+    if (small) {
+      assert.equal(h.get(job.id).phase, 'small'); assert.ok(last.args.at(-1).endsWith(' small.mp4')); assert.ok(last.args.includes('libx264'));
+      await h.close(last); assert.equal(h.get(job.id).state, 'done'); assert.equal(h.get(job.id).smallPath, last.args.at(-1));
+    } else { assert.equal(h.get(job.id).state, 'done'); assert.ok(!h.children.some(c => String(c.args.at(-1)).endsWith(' small.mp4'))); }
+  }
+});
+
 test('concurrent submissions for the same project queue only one job', async () => {
   const h = harness();
   const requests = await Promise.allSettled([h.create({ project: 'p1', mode: 'full' }), h.create({ project: 'p1', mode: 'full' })]);

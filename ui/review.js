@@ -646,6 +646,14 @@ export async function reviewPage(page, id, relArg = '') {
   const marksOf = n => { const sh = shift(n.drawing || [], noteOff.get(n.id)); return n.status === 'approved' ? sh.map(s => ({ ...s, color: GREY })) : sh; };
   // approved notes are done: grey, and hidden while the video plays
   const hiddenNote = n => n.status === 'approved' && !videoA.paused;
+  // when a note shows at time t. Paused: near its frame, through its range, the selected one up to 2 s away. Playing: from
+  // just before its frame to 1 s after it (a range note or a selected one stayed on screen for seconds while playing)
+  const noteShown = (n, t) => {
+    const at = n.at ?? n.t;
+    if (!videoA.paused) { const t0 = n.t2 != null ? Math.min(n.t, at) : at; return t >= t0 - 0.35 && t <= t0 + 1; }
+    const near = Math.abs(t - at) < 0.35 || (n.t2 != null && t >= n.t && t <= n.t2);
+    return near || (n.id === S.selected && Math.abs(t - at) <= 2);
+  };
   function redraw() {
     const W = ov.width, H = ov.height; octx.clearRect(0, 0, W, H);
     const t = noteTime(); labelHits = [];
@@ -653,8 +661,7 @@ export async function reviewPage(page, id, relArg = '') {
       if (!liveMode && n.file && n.file !== cur.rel && n.file !== '~live') continue;
       if (deleting.has(n.id) || hiddenNote(n)) continue;
       const at = n.at ?? n.t, near = Math.abs(t - at) < 0.35 || (n.t2 != null && t >= n.t && t <= n.t2);
-      if (!near && n.id !== S.selected) continue;
-      if (n.id === S.selected && !near && Math.abs(t - at) > 2) continue;
+      if (!noteShown(n, t)) continue;
       const sh = numbered(marksOf(n), n.id), done = n.status === 'approved'; paint(octx, sh, W, H, (near ? 0.95 : 0.4) * (done ? 0.4 : 1));
       const b = sh.length ? bbox(sh) : [0.02, 0.04];
       octx.font = `600 ${Math.max(13, W * 0.013)}px Segoe UI`; const txt = `#${n.id} ${n.text.slice(0, 42)}`, tw = octx.measureText(txt).width;
