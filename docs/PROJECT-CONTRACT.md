@@ -175,7 +175,8 @@ one full render first (its `out/<scene>/render/manifest.json`).
 ### 5.1 Scenes on the timeline
 `window.VH_SCENES = [{name, t0, t1}, …]` (or a function returning it) on the live page. Also understood: `SHOTS`,
 `EVENTS.shots` with `PIECES`, `__qaShotAt(t)`. The live preview stores what it found in `.videohub/scenes.json` so
-rendered videos show the lane too; without it `data/shots.json` or `shots.json` is read.
+rendered videos show the lane too; without it `data/shots.json` or `shots.json` is read. A scene may name its code file
+(`{name, t0, t1, file: 'scenes/trap.js'}`, a path inside the film): review notes then say which file to open.
 
 ### 5.2 Narration text
 Found automatically (up to 3 folders deep): `words.json` (`[[start, end, "word"], …]` or `[{w|word|text, s|start,

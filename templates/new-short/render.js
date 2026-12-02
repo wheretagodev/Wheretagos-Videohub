@@ -249,7 +249,7 @@ async function rawChunk(w, a, b, tmp, hold) {
   const onDrain = () => { if (paused) { paused = false; sock.resume(); } flush(); };
   ff.stdin.on('drain', onDrain); ff.stdin.on('error', () => { });
   s.onData = piece => { got += piece.length; ff.stdin.write(piece); if (!paused && ff.stdin.writableLength > 2 * FRAME) { paused = true; sock.pause(); } };
-  s.onEnd = () => { n++; if (got !== FRAME && !bad) bad = `frame ${n} has ${got} bytes, not ${FRAME}`; got = 0; acks++; flush(); };
+  s.onEnd = () => { n++; hold.at = Date.now(); hold.n++; if (got !== FRAME && !bad) bad = `frame ${n} has ${got} bytes, not ${FRAME}`; got = 0; acks++; flush(); };
   const closed = new Promise(r => ff.on('close', r));
   try {
     const errors = await Promise.race([w.page.evaluate((a, b, fps) => window.__vhRaw.chunk(a, b, fps), a * MB, b * MB, SUB), closed.then(code => { throw new Error('ffmpeg stopped (code ' + code + ')'); })]);
@@ -267,7 +267,7 @@ async function shotChunk(w, a, b, tmp, hold) {
   const box = await w.page.evaluate(() => { const c = [...document.querySelectorAll('canvas')].sort((x, y) => y.width * y.height - x.width * x.height)[0]; if (!c) return null; const r = c.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
   if (box && (Math.abs(box[0]) > 1 || Math.abs(box[1]) > 1 || Math.abs(box[2] - VW) > 1 || Math.abs(box[3] - VH) > 1)) throw new Error(`the canvas shows at ${box.map(Math.round).join(',')} instead of 0,0,${VW},${VH}; screenshots would not hold the whole picture`);
   const ff = hold.ff = encoder('png', tmp), closed = new Promise(r => ff.on('close', r));
-  for (let f = a * MB; f < b * MB; f++) { const buf = await w.shot(f / SUB); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
+  for (let f = a * MB; f < b * MB; f++) { const buf = await w.shot(f / SUB); hold.at = Date.now(); hold.n++; if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
   ff.stdin.end(); return { ff, code: await closed };
 }
 
@@ -305,17 +305,19 @@ async function shotChunk(w, a, b, tmp, hold) {
   ENC = pickEncoder(); console.log(`encoder: ${ENC.name} (${ENC.args[1]})`);
   const sockets = process.env.VIDEOHUB_TRANSPORT === 'png' ? null : await frameServer().catch(e => { console.log('frames: PNG screenshots (' + e.message + ')'); return null; });
   const T0 = Date.now(); let done = 0, frames = 0;
-  // a chunk that takes far longer than it should (a hung page or ffmpeg) is killed and rendered again, up to 3 times
-  const budget = n => 60000 + n * 2000;
+  // a chunk that stops making frames (a hung page or ffmpeg) is killed and rendered again, up to 3 times. It used to be a
+  // fixed time per chunk, which killed a slow but healthy film (3 s a frame on a busy PC); now only a stall counts:
+  // no new frame for STALL seconds (the first frame may take longer: the page warms up)
+  const STALL = +(process.env.STALL || 90) * 1000;
   await Promise.all(Array.from({ length: Math.min(W, queue.length) }, async (_, id) => {
     let br = await launch(), w = await openPage(br, sockets, id);
     const restart = async () => { try { await Promise.race([br.close(), new Promise(r => setTimeout(r, 5000))]); } catch (e) { } try { br.process() && br.process().kill(); } catch (e) { } br = await launch(); w = await openPage(br, sockets, id); };
     while (queue.length) {
       const c = queue.shift(), a = c * chunkFrames, b = Math.min(TOTAL, a + chunkFrames), tmp = cf(c) + '.tmp.mp4';
       for (let attempt = 1; ; attempt++) {
-        const hold = {}; let timer = null;
+        const hold = { at: Date.now(), n: 0 }; let timer = null;
         const run = (w.raw ? rawChunk(w, a, b, tmp, hold) : shotChunk(w, a, b, tmp, hold)).then(r => r.code);
-        const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(Object.assign(new Error(`chunk ${c} took longer than ${budget(b - a) / 1000}s`), { timeout: true })), budget(b - a)); });
+        const timeout = new Promise((_, rej) => { timer = setInterval(() => { const idle = Date.now() - hold.at, limit = hold.n ? STALL : 2 * STALL; if (idle > limit) rej(Object.assign(new Error(`chunk ${c} made no new frame for ${Math.round(idle / 1000)}s`), { timeout: true })); }, 2000); });
         try {
           const code = await Promise.race([run, timeout]);
           if (code !== 0) throw new Error(`ffmpeg failed on chunk ${c} (code ${code})`);
@@ -326,7 +328,7 @@ async function shotChunk(w, a, b, tmp, hold) {
           if (attempt >= 4) throw e;
           console.log(`[w${id}] chunk ${c}: ${e.message}; trying again (${attempt}/3)`);
           await restart();
-        } finally { clearTimeout(timer); }
+        } finally { clearInterval(timer); }
       }
       fs.renameSync(tmp, cf(c));
       done++; frames += b - a; console.log(`[w${id}] chunk ${c} ok — ${done} done, ${queue.length} queued, ${((Date.now() - T0) / 1000).toFixed(0)}s`);

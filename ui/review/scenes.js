@@ -16,7 +16,7 @@ export function scenesFromPage(win, dur) {
   } catch { }
   try {
     const s = win.SHOTS;
-    if (Array.isArray(s) && s.length) return { scenes: tidy(s.map((x, i) => ({ name: x.name ?? x.id ?? `scene ${i + 1}`, set: x.set, t0: x.t0, t1: x.t1 ?? s[i + 1]?.t0 ?? D })), D), source: 'SHOTS' };
+    if (Array.isArray(s) && s.length) return { scenes: tidy(s.map((x, i) => ({ name: x.name ?? x.id ?? `scene ${i + 1}`, set: x.set, file: x.file, t0: x.t0, t1: x.t1 ?? s[i + 1]?.t0 ?? D })), D), source: 'SHOTS' };
   } catch { }
   try {
     const sh = win.EVENTS && win.EVENTS.shots, P = win.PIECES;
@@ -60,7 +60,7 @@ export function sample(nameAt, dur, step = 0.05) {
 export function tidy(list, dur) {
   const D = dur > 0 ? dur : Infinity;
   const s = list.filter((x) => x && Number.isFinite(+x.t0))
-    .map((x) => ({ name: String(x.name ?? x.id ?? '').slice(0, 60) || 'scene', ...(x.set ? { set: String(x.set) } : {}), t0: Math.max(0, +x.t0), t1: Math.min(D, x.t1 != null && Number.isFinite(+x.t1) ? +x.t1 : D) }))
+    .map((x) => ({ name: String(x.name ?? x.id ?? '').slice(0, 60) || 'scene', ...(x.set ? { set: String(x.set) } : {}), ...(x.file ? { file: String(x.file).slice(0, 120) } : {}), t0: Math.max(0, +x.t0), t1: Math.min(D, x.t1 != null && Number.isFinite(+x.t1) ? +x.t1 : D) }))
     .filter((x) => x.t1 - x.t0 > 0.04)
     .sort((a, b) => a.t0 - b.t0);
   const out = [];

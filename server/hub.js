@@ -486,10 +486,25 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// data/hub.log: why the hub stopped. It runs detached with no console, and on 2026-12-01 it vanished without a trace.
+// An unhandled promise rejection (which would end Node) is logged and the hub keeps serving: a stray failed request
+// must not take a running render down with it. Uncaught exceptions are logged, then the hub exits as before.
+const HUB_LOG = path.join(DATA_DIR, 'hub.log');
+function hubLog(what, detail = '') {
+  try {
+    try { if (fs.statSync(HUB_LOG).size > 1 << 20) fs.renameSync(HUB_LOG, HUB_LOG + '.1'); } catch { }
+    fs.appendFileSync(HUB_LOG, `${new Date().toISOString()} pid ${process.pid} ${what}${detail ? '\n  ' + String(detail).replace(/\n/g, '\n  ') : ''}\n`);
+  } catch { }
+}
+process.on('unhandledRejection', e => hubLog('unhandled rejection (kept running)', e?.stack || e));
+process.on('uncaughtException', e => { hubLog('uncaught exception (exiting)', e?.stack || e); process.exit(1); });
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(sig, () => { hubLog('stopped by ' + sig); process.exit(0); });
+process.on('exit', code => hubLog('exit, code ' + code));
+
 const port = +(process.env.VIDEOHUB_PORT || config().port || 7788);
 server.on('error', e => { if (e.code === 'EADDRINUSE') { console.error(`VideoHub is already running (port ${port}).`); process.exit(0); } throw e; });
 server.listen(port, '127.0.0.1', () => {
-  console.log(`VideoHub: http://127.0.0.1:${port}`);
+  console.log(`VideoHub: http://127.0.0.1:${port}`); hubLog(`started on port ${port}, node ${process.version}`);
   if (!index().at || index().projects.length === 0) scan().catch(e => console.error('scan:', e.message)); else scan().catch(() => { });
   if (process.env.VIDEOHUB_JOBS !== 'off') jobs.resume();   // test instances never pick up the real render queue
 });

@@ -56,6 +56,8 @@ themselves when it is not running.
      one `VW`×`VH` canvas, no HTML text over it, or it falls back to slower screenshots) and uses the graphics-card
      encoder chosen in VideoHub (`VIDEOHUB_ENCODER`).
 3. Save the film's length once: `hub_project({project, set:{title, status:"in-progress", render:{workers:2, env:{DUR:"<seconds>"}}}})`.
+   Workers: 4 on a PC with 12+ processor threads and 16 GB (measured on the 9:16 kit: 4 workers render 40 % faster
+   than 2), else 2; the render protection slows a render down when RAM runs low.
    If the sound is mastered with its own ffmpeg command, save it as `render.mux` (array of ffmpeg args with `{video}`
    and `{out}`); otherwise the queue puts `audio/mix.wav` (first render) or the previous final's sound under the picture.
    For phone apps add `render:{loudness:-14}`: the queue levels that sound to −14 LUFS (`render` is merged, so this
@@ -86,6 +88,7 @@ STATE.md / CLAUDE.md / README first.
    close-up is not enough). Do not render frames or contact sheets to find the moment: the note gives time, frame and chunk.
    A note marked `RANGE frames A–B` covers that whole range: look at its first/last-frame pictures and make the fix hold
    for every frame in it. `narration at that moment: «…»` is the sentence being spoken there — use it to find the shot.
+   A `scene:` line with `(code: scenes/x.js)` names the one file to open.
    `layer: background|characters|clothing|fx` (or a name from the film's `window.VH_LAYERS`) says which part is
    wrong: open only that part's file (the set, the rig, the garment, the effect), not the whole film.
 2. Fix the cause **in the code**. Notes marked `LIVE PREVIEW` need no render at all: the user's open preview reloads by

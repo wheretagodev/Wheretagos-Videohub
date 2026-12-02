@@ -329,7 +329,9 @@ async function withAudio(p, video, out, rc = {}, job) {
   // film's sound now. Copying the last film's track (below) would silently drop those edits (a real bug: "Apply to film"
   // never reached a render without a mux recipe).
   // render.loudness (LUFS, e.g. -14 for phone apps): level the added sound; loudnorm resamples, so set 48 kHz back
-  const lufs = +meta.render?.loudness, loud = Number.isFinite(lufs) && lufs < 0 && lufs >= -40 ? ['-af', `loudnorm=I=${lufs}:TP=-1.5:LRA=11`, '-ar', '48000'] : [];
+  // a portrait (phone) film with no level of its own gets -14 LUFS, what TikTok / Reels / Shorts play at; set
+  // render.loudness to 0 to keep the mix exactly as it is
+  const portrait = p.render?.h > p.render?.w, lufs = meta.render && 'loudness' in meta.render ? +meta.render.loudness : portrait ? -14 : NaN, loud = Number.isFinite(lufs) && lufs < 0 && lufs >= -40 ? ['-af', `loudnorm=I=${lufs}:TP=-1.5:LRA=11`, '-ar', '48000'] : [];
   const en = [job?.env?.FILMLANG, job?.env?.LANG].some(v => String(v || '').toLowerCase() === 'en');
   const edited = en ? null : editedMix(p); // Timeline edits may belong to the default-language mix.
   if (edited) {

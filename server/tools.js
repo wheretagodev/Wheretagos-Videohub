@@ -153,7 +153,8 @@ export const TOOLS = {
       const lines = [`"${p.title}" (${p.path}) — ${notes.length} note${notes.length === 1 ? '' : 's'}:`];
       // the scene a note is in: the agent opens that scene's code instead of reading the whole film
       const scenes = (await call('GET', `/api/project/${p.id}/scenes`).catch(() => null))?.scenes || [];
-      const sceneAt = t => scenes.find(s => t >= s.t0 && t < s.t1)?.name;
+      // with its code file when the film says which (VH_SCENES / SHOTS { file })
+      const sceneAt = t => { const s = scenes.find(s => t >= s.t0 && t < s.t1); return s && (s.file ? `${s.name}  (code: ${s.file})` : s.name); };
       for (const n of notes) {
         const fr = n.frames || (n.t2 != null && n.fps ? [Math.floor(n.t * n.fps + 1e-6), Math.floor(n.t2 * n.fps + 1e-6)] : null);
         lines.push(`#${n.id} [${n.status === 'reopened' ? 'STILL THERE (the previous fix did not work)' : n.status}] ${TC(n.t)}${n.t2 != null ? '–' + TC(n.t2) : ''}  ${fr ? `RANGE frames ${fr[0]}–${fr[1]}${n.frame != null && n.frame !== fr[0] ? ` (drawing on frame ${n.frame})` : ''}` : `frame ${n.frame ?? '?'}`}${n.chunks ? `  chunks ${n.chunks.join(',')}` : ''}  ${n.kind}${n.layer ? '  layer: ' + n.layer : ''}  ${n.file === '~live' ? 'LIVE PREVIEW (no render — fix the code, do not render)' : 'file: ' + (n.file || '?')}`);
@@ -246,21 +247,22 @@ export const TOOLS = {
     },
   },
   hub_snap: {
-    description: 'Check a code film cheaply: draws stills at the given seconds with the film\'s own render.js (no render, no video) and tiles them into ONE contact sheet image (read that instead of every still). Also returns the film\'s own checks (window.VH_QA) per still. Default: 6 moments spread over the film.',
-    schema: { project: z.string().optional(), times: z.array(z.number()).optional() },
+    description: 'Check a code film cheaply: draws stills at the given seconds with the film\'s own render.js (no render, no video) and tiles them into ONE contact sheet image (read that instead of every still). Also returns the film\'s own checks (window.VH_QA) per still. Default: 6 moments spread over the film; `every: 2` takes one still every 2 s. Up to 24 stills (smaller tiles past 12).',
+    schema: { project: z.string().optional(), times: z.array(z.number()).optional(), every: z.number().positive().optional() },
     run: async a => {
       const p = await resolve(a.project), dir = p.path;
       if (!fs.existsSync(path.join(dir, 'render.js'))) return `"${p.title}" has no render.js: hub_snap works on code films.`;
       const dur = +(p.render?.env?.DUR || p.live?.dur || 10);
-      const times = (a.times?.length ? a.times : [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map(f => +(f * dur).toFixed(2))).slice(0, 12);
+      const MAX = 24, spread = a.every ? Array.from({ length: Math.min(MAX, Math.floor(dur / a.every)) }, (_, i) => +((i + 0.5) * a.every).toFixed(2)) : null;
+      const times = (a.times?.length ? a.times : spread?.length ? spread : [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map(f => +(f * dur).toFixed(2))).slice(0, MAX);
       const env = { ...process.env, NODE_PATH: [path.join(HUB_DIR, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter) };
       try { fs.rmSync(path.join(dir, 'snaps', 'qa.json'), { force: true }); } catch { }
       const r = await run(process.execPath, ['render.js', 'snap', ...times.map(String)], { cwd: dir, env, timeout: 240e3 });
       const shots = times.map(t => path.join(dir, 'snaps', `${t}.jpg`)).filter(f => fs.existsSync(f));
       if (!shots.length) return 'No stills were made:\n' + (r.stderr || r.stdout).slice(-1500);
-      // one sheet: 3 columns, each still 640 px wide (the order is the list below)
-      const cols = Math.min(3, shots.length), rows = Math.ceil(shots.length / cols), sheet = path.join(dir, 'snaps', 'sheet.jpg');
-      const fc = shots.map((_, i) => `[${i}:v]scale=640:-2,setsar=1[s${i}]`).join(';') + ';' + shots.map((_, i) => `[s${i}]`).join('')
+      // one sheet (the order is the list below): up to 12 stills 3 across at 640 px, more 6 across at 320 px
+      const many = shots.length > 12, cols = Math.min(many ? 6 : 3, shots.length), rows = Math.ceil(shots.length / cols), sheet = path.join(dir, 'snaps', 'sheet.jpg');
+      const fc = shots.map((_, i) => `[${i}:v]scale=${many ? 320 : 640}:-2,setsar=1[s${i}]`).join(';') + ';' + shots.map((_, i) => `[s${i}]`).join('')
         + `concat=n=${shots.length}:v=1:a=0,tile=${cols}x${rows}:padding=4:color=black`;
       const f = await run(BIN.ffmpeg, ['-v', 'error', '-y', ...shots.flatMap(s => ['-i', s]), '-filter_complex', fc, '-frames:v', '1', '-q:v', '4', sheet]);
       let qa = {}; try { qa = JSON.parse(fs.readFileSync(path.join(dir, 'snaps', 'qa.json'), 'utf8')); } catch { }

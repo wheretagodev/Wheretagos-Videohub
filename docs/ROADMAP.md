@@ -5,6 +5,14 @@ Ideas the user wants later. Not scheduled yet. Remove an entry once it ships.
 _Nothing pending._
 
 ## Shipped
+- 2026-12-02 (plan docs/PLAN-2026-12-02.md):
+  - `data/hub.log` records why the hub stopped; unhandled promise rejections no longer end it;
+  - render.js: a chunk is retried only when it makes no new frame for 90 s (`STALL`), not after a fixed time;
+  - `hub_snap`: up to 24 stills, `every: <seconds>`;
+  - `templates/new-short/voice-tools.js` (split, cut, pitch, check, words, lines);
+  - portrait films are levelled to -14 LUFS unless `render.loudness` says otherwise (0 = keep);
+  - scenes may name their code file; notes then say which file to open;
+  - measured: 4 render workers 40 % faster than 2; GPU canvas drawing not adopted (17 % faster, frames differ).
 - 2026-12-02:
   - render dialog: "Also make a small copy for uploading" (`… small.mp4`, x264 CRF 23, about 35 MB per minute, beside
     the video in the outputs folder and the copy folder; `hub_render({small:true})`);

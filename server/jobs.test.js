@@ -118,6 +118,17 @@ test('an English render takes audio/mix_en.wav and never the other mix', async (
   await h.close(mux); assert.equal(h.get(job.id).state, 'done');
 });
 
+test('a portrait film is levelled to -14 LUFS unless it sets its own loudness (0 = keep the mix)', async () => {
+  for (const [meta, expect] of [[{}, 'loudnorm=I=-14'], [{ loudness: 0 }, null], [{ loudness: -16 }, 'loudnorm=I=-16']]) {
+    const h = harness({ readJson: (file, fallback) => file.endsWith('project.json') ? { render: { workers: 1, ...meta } }
+      : file.endsWith('manifest.json') ? { dur: 2, fps: 60, chunkFrames: 120, chunkSec: 2 } : fallback });
+    const p = h.projects.get('p1'); p.render = { w: 1080, h: 1920 }; h.files.add(path.join(p.path, 'audio', 'mix.wav'));
+    await renderUpToSound(h);
+    const af = h.children.at(-1).args.find(x => String(x).startsWith('loudnorm')) || null;
+    assert.equal(af && af.split(':')[0], expect, JSON.stringify(meta));
+  }
+});
+
 test('an English render cannot take a recently edited default-language mix', async () => {
   const h = harness({ readJson: (file, fallback) => file.endsWith('project.json') ? { render: { workers: 1 } }
     : file.endsWith('manifest.json') ? { dur: 2, fps: 60, chunkFrames: 120, chunkSec: 2 }

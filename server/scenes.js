@@ -13,7 +13,7 @@ export function clean(list) {
   if (!Array.isArray(list)) return [];
   const out = list.filter((s) => s && Number.isFinite(+s.t0) && Number.isFinite(+s.t1) && +s.t1 > +s.t0)
     .slice(0, 2000)
-    .map((s) => ({ name: String(s.name ?? s.id ?? s.label ?? '').slice(0, 60) || 'scene', t0: +(+s.t0).toFixed(3), t1: +(+s.t1).toFixed(3), ...(s.set ? { set: String(s.set).slice(0, 40) } : {}) }))
+    .map((s) => ({ name: String(s.name ?? s.id ?? s.label ?? '').slice(0, 60) || 'scene', t0: +(+s.t0).toFixed(3), t1: +(+s.t1).toFixed(3), ...(s.set ? { set: String(s.set).slice(0, 40) } : {}), ...(typeof s.file === 'string' && /^[\w./ -]{1,120}$/.test(s.file) && !s.file.includes('..') && !/^[\\/]/.test(s.file) ? { file: s.file } : {}) }))
     .sort((a, b) => a.t0 - b.t0);
   return out;
 }
