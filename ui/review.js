@@ -151,7 +151,7 @@ export async function reviewPage(page, id, relArg = '') {
   const modeBtns = [['side', 'Side by side'], ['wipe', 'Wipe'], ['diff', 'Difference']].map(([m, t]) => h('button', { class: 'seg', 'data-m': m, onclick: () => { S.cmpMode = m; applyCompare(); } }, t));
   const modeSeg = h('span', { class: 'segs', hidden: true }, modeBtns);
   const changedBtn = h('button', { hidden: true, onclick: () => playChanged() }, 'Watch only the changes');
-  const proxyPill = h('span', { class: 'pill', title: 'Lightweight review copy for smooth frame stepping' }, '…');
+  const proxyPill = h('span', { class: 'pill', title: 'Lightweight review copy for smooth frame stepping', 'data-fit-static': '' }, '…');   // fixed width (CSS): its fps text never re-fits the bar
   const helpBtn = h('button', { class: 'ghost', title: 'How to use, all keyboard shortcuts (?)', onclick: () => toggleHelp() }, '❔ Help');
   const folderBtn = h('button', { class: 'ghost', title: 'Open project folder in the file manager: ' + p.path, onclick: () => openFolder(id) }, '📂 Folder');
   const liveRefreshBtn = liveMode ? h('button', { class: 'ghost', title: 'Find the current page again and reload the code', onclick: async () => {
@@ -322,7 +322,7 @@ export async function reviewPage(page, id, relArg = '') {
   const dockMax = () => {
     const cs = getComputedStyle(rv2), padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0), gap = parseFloat(cs.rowGap) || 0;
     const cg = parseFloat(getComputedStyle(center).rowGap) || 0, extras = [tipBar, tourBar, transport.el].filter(e => !e.hidden);
-    return rv2.clientHeight - padY - top.offsetHeight - 6 - gap * 3 - extras.reduce((s, e) => s + e.offsetHeight + cg, 0) - 180;
+    return rv2.clientHeight - padY - top.offsetHeight - 8 - gap * 3 - extras.reduce((s, e) => s + e.offsetHeight + cg, 0) - 180;
   };
   const dockSplit = createSplitter({ root: rv2, cssVar: '--dock-h', axis: 'y', key: 'vh-dock-h', def: () => Math.max(200, Math.min(420, Math.round(innerHeight * 0.38))), min: 120, max: dockMax });
   const sideSplit = createSplitter({ root: rv2, cssVar: '--side-w', axis: 'x', key: 'vh-side-w', def: () => innerWidth < 1500 ? 300 : 340, min: 260, max: () => rv2.classList.contains('rv2-narrow') ? 280 : 560 });
@@ -908,10 +908,13 @@ export async function reviewPage(page, id, relArg = '') {
   }
   function liveStatus(st) {
     if (st.state === 'ready') setTimeout(() => loadScenes(true), 0);
-    proxyPill.title = 'Live preview: the film is drawn from its code, with no render. Reloads automatically when the code changes · click to reload now';
-    if (st.state === 'loading') { proxyPill.className = 'pill inceleme'; proxyPill.textContent = 'live · loading…'; }
-    else if (st.state === 'error') { proxyPill.className = 'pill hâlâ-var'; proxyPill.textContent = 'live · error'; toast('Preview page error: ' + st.error, true); }
-    else { proxyPill.className = 'pill approved'; proxyPill.textContent = st.fps != null && st.state === 'playing' ? `live · ${st.fps} fps` : 'live · ready'; }
+    const tip = 'Live preview: the film is drawn from its code, with no render. Reloads automatically when the code changes · click to reload now';
+    if (proxyPill.title !== tip) proxyPill.title = tip;
+    // write only what changed: the status comes every second, and each rewrite made a narrow top bar re-fit (the pill blinked)
+    const set = (cls, text) => { if (proxyPill.className !== cls) proxyPill.className = cls; if (proxyPill.textContent !== text) proxyPill.textContent = text; };
+    if (st.state === 'loading') set('pill inceleme', 'live · loading…');
+    else if (st.state === 'error') { set('pill hâlâ-var', 'live · error'); toast('Preview page error: ' + st.error, true); }
+    else set('pill approved', st.fps != null && st.state === 'playing' ? `live · ${st.fps} fps` : 'live · ready');
   }
   // ---------- narration text: timeline row + captions under the video
   api(`/api/project/${id}/transcript`).then(tr => { if (!tr?.ok) return; trData = tr; timeline.setTranscript(tr); transport.update(shownT()); updCaptions(); }).catch(() => { });

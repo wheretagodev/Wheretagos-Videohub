@@ -61,8 +61,11 @@ export function probeWith(ffmpeg = 'ffmpeg') {
 let mem = null;
 export async function detectEncoders({ ffmpeg = 'ffmpeg', cacheFile = null, refresh = false, probe = null, gpus = gpuNames } = {}) {
   let key = ffmpeg; try { const s = fs.statSync(ffmpeg); key += '|' + s.size + '|' + s.mtimeMs; } catch { }
-  if (!refresh && mem?.key === key) return mem.v;
-  if (!refresh && cacheFile) { try { const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); if (c.key === key && Array.isArray(c.v?.available)) { mem = c; return c.v; } } catch { } }
+  // a graphics card whose encoder failed (an old driver, Dec 2026: NVENC needed driver 610+) is probed again a day later,
+  // so a driver update is picked up without the user asking
+  const stale = c => c.v?.gpus?.length && !c.v.available.some(n => n !== 'x264') && Date.now() - (Date.parse(c.v.at) || 0) > 864e5;
+  if (!refresh && mem?.key === key && !stale(mem)) return mem.v;
+  if (!refresh && cacheFile) { try { const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); if (c.key === key && Array.isArray(c.v?.available) && !stale(c)) { mem = c; return c.v; } } catch { } }
   const pr = probe || probeWith(ffmpeg), available = [];
   for (const n of PROBE_ORDER) if (await pr(n).catch(() => null)) available.push(n);
   available.push('x264');

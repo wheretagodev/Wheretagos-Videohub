@@ -3,8 +3,8 @@
 .main.main-editor { overflow: hidden; }
 .page.page-editor { max-width: none; height: 100%; padding: 8px 10px; box-sizing: border-box; overflow: hidden; }
 .rv2 { height: 100%; display: grid; gap: 6px 8px; min-height: 0; position: relative;
-  grid-template-columns: auto minmax(0, 1fr) 6px var(--side-w, 340px);
-  grid-template-rows: auto minmax(0, 1fr) 6px var(--dock-h, 262px);
+  grid-template-columns: auto minmax(0, 1fr) 8px var(--side-w, 340px);
+  grid-template-rows: auto minmax(0, 1fr) 8px var(--dock-h, 262px);
   grid-template-areas: "top top top top" "tools stage xsplit side" "ysplit ysplit ysplit ysplit" "dock dock dock dock"; }
 .rv2-top { grid-area: top; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow: hidden; min-width: 0; }   /* one row; fitRow hides by priority */
 .rv2-top > * { flex: none; }
@@ -73,7 +73,13 @@
 .rv2-split { touch-action: none; user-select: none; }
 .rv2-split[data-axis=y] { grid-area: ysplit; cursor: row-resize; }
 .rv2-split[data-axis=x] { grid-area: xsplit; cursor: col-resize; }
-.rv2-split:hover, .rv2-split.drag { background: rgba(37, 208, 194, .4); border-radius: 3px; }
+/* a visible grip: drag to make the picture or the timeline bigger, double-click to reset */
+.rv2-split { position: relative; border-radius: 3px; }
+.rv2-split::after { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 3px; background: var(--border2); transition: background .15s; }
+.rv2-split[data-axis=y]::after { width: 56px; height: 4px; }
+.rv2-split[data-axis=x]::after { width: 4px; height: 56px; }
+.rv2-split:hover, .rv2-split.drag { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.rv2-split:hover::after, .rv2-split.drag::after { background: var(--accent); }
 .rv2-side .sedit-panel, .rv2-side .e2d-panel, .rv2-side .ascan-panel { position: static; inset: auto; left: auto; right: auto; top: auto; width: auto; max-width: none; max-height: none; transform: none; box-shadow: none; overflow: visible; }
 .rv2.rv2-narrow { --side-w: 280px; }   /* fallback; the side splitter's max does the same (its inline value wins) */
 
@@ -460,3 +466,4 @@
 .ag-feed b { color: var(--text); font-weight: 600; }
 .ag-busy { outline: 2px solid var(--accent); outline-offset: 2px; transition: outline-color .3s; }
 @media (prefers-reduced-motion: reduce) { .ag-cursor { transition: none; } .ag-mark svg { animation: none; } }
+.rv2-top .pill[data-fit-static] { min-width: 86px; text-align: center; white-space: nowrap; }

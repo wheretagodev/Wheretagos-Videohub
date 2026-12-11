@@ -39,6 +39,12 @@ test('detectEncoders probes once and caches (memory and file, keyed by the ffmpe
   await detectEncoders({ ffmpeg: 'fake-ffmpeg-1', cacheFile, probe, gpus }); assert.equal(calls, PROBE_ORDER.length);
   assert.equal(JSON.parse(fs.readFileSync(cacheFile, 'utf8')).v.best, PROBE_ORDER[0]);
   const b = await detectEncoders({ ffmpeg: 'fake-ffmpeg-1', cacheFile, probe: async () => null, gpus, refresh: true }); assert.deepEqual(b.available, ['x264']);
+  // a GPU whose encoder failed is probed again after a day (a driver update), a fresh failure is not
+  let again = 0; const fixed = async n => { again++; return n === PROBE_ORDER[0] ? ['x'] : null; };
+  await detectEncoders({ ffmpeg: 'fake-ffmpeg-1', cacheFile, probe: fixed, gpus }); assert.equal(again, 0);
+  const c = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); c.v.at = new Date(Date.now() - 2 * 864e5).toISOString(); fs.writeFileSync(cacheFile, JSON.stringify(c));
+  b.at = c.v.at;   // the in-memory copy is the same object
+  const d = await detectEncoders({ ffmpeg: 'fake-ffmpeg-1', cacheFile, probe: fixed, gpus }); assert.equal(d.best, PROBE_ORDER[0]); assert.ok(again > 0);
 });
 
 test('render jobs get the configured encoder unless the job sets its own', () => {
