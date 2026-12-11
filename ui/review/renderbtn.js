@@ -13,8 +13,10 @@ export function createRenderButton(p, { notes }) {
   let choosing = false;
   const show = () => {
     if (choosing) { btn.disabled = true; return; }
-    if (!job || ['done', 'failed', 'cancelled'].includes(job.state)) { btn.disabled = false; btn.textContent = '🎬 Render'; return; }
+    if (!job || ['done', 'failed', 'cancelled'].includes(job.state)) { btn.disabled = false; btn.textContent = '🎬 Render'; btn.classList?.remove('rendering'); return; }
     btn.disabled = true;
+    // the button fills up as the render goes (CSS reads --p)
+    btn.classList?.add('rendering'); btn.style?.setProperty('--p', (job.state === 'queued' ? 0 : Math.round((job.progress || 0) * 100)) + '%');
     btn.textContent = job.state === 'queued' ? `⏳ Render queued${job.waiting ? ' (waiting)' : ''}`
       : `⏳ Render ${Math.round((job.progress || 0) * 100)}%${job.etaSec ? ` · ${Math.max(1, Math.round(job.etaSec / 60))} min` : ''}`;
     btn.title = job.waiting || 'Rendering';

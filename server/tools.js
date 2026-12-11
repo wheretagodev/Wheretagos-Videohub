@@ -411,3 +411,14 @@ export const TOOLS = {
     },
   },
 };
+
+// What the agent is doing, for the review page's cursor and feed: one short fire-and-forget note per tool call to a hub
+// that is already running. It never starts the hub, never waits for it and adds nothing to the agent's tokens.
+for (const [name, t] of Object.entries(TOOLS)) {
+  const run = t.run;
+  t.run = async a => {
+    const notes = /note/.test(name) ? (a?.many ? a.many.map(x => x.id) : a?.id != null ? [a.id] : undefined) : Array.isArray(a?.notes) ? a.notes : undefined;
+    fetch(BASE + '/api/agent/activity', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tool: name, project: a?.project || process.cwd(), notes, mode: a?.mode }), signal: AbortSignal.timeout(800) }).catch(() => { });
+    return run(a);
+  };
+}

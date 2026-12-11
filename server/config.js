@@ -115,6 +115,7 @@ function normalise(c, port) {
   c.render = { ...r, encoder: ENCODERS.includes(r.encoder) ? r.encoder : 'auto' };
   // how VideoHub opens: its own app window (default) or a tab in the default browser (no extra browser window)
   c.openAs = c.openAs === 'tab' ? 'tab' : 'window';
+  c.agentCursor = c.agentCursor !== false;   // the review page shows what the agent is doing (cursor + feed)
   return c;
 }
 export function saveConfig(patch) {

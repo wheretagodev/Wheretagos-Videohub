@@ -444,3 +444,19 @@
 .rv2-top .iconly .ic { width: 18px; height: 18px; }
 .rv2-top .iconly.on, .rv2-top .iconly[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); }
 .tl2-all { font-size: 12px; padding: 0 6px; margin-right: 4px; line-height: 18px; }
+/* the Render button fills up while its render runs */
+.rendering, .rendering:disabled { opacity: 1; color: var(--text); border-color: var(--accent); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, var(--accent-bg)) var(--p, 0%), var(--accent-bg) var(--p, 0%)); transition: background .6s; }
+/* the agent at work (ui/review/agentcursor.js) */
+.ag-cursor { position: absolute; left: 0; top: 0; z-index: 70; pointer-events: none; display: flex; align-items: flex-start; gap: 2px; transition: transform .55s cubic-bezier(.3, .7, .2, 1); filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
+.ag-arrow svg { width: 22px; height: 22px; fill: var(--accent); stroke: var(--accent-ink); stroke-width: 1.5; stroke-linejoin: round; }
+.ag-tag { margin-top: 14px; display: flex; align-items: center; gap: 6px; background: var(--accent); color: var(--accent-ink); border-radius: 8px 8px 8px 2px; padding: 4px 9px 4px 5px; font-size: 12px; white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.ag-tag small { font-weight: 500; opacity: .8; overflow: hidden; text-overflow: ellipsis; }
+.ag-mark { width: 20px; height: 20px; border-radius: 6px; background: #fff3ec; display: grid; place-items: center; flex: none; }
+.ag-mark svg { width: 15px; height: 15px; animation: ag-spin 6s linear infinite; }
+@keyframes ag-spin { to { transform: rotate(360deg); } }
+.ag-feed { position: absolute; right: 12px; bottom: 12px; z-index: 65; width: 270px; background: var(--card); border: 1px solid var(--border2); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--muted); box-shadow: 0 8px 24px rgba(0,0,0,.4); pointer-events: none; }
+.ag-feed > div { display: flex; gap: 7px; padding: 2px 0; } .ag-feed > div.old { opacity: .55; }
+.ag-feed .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-top: 5px; flex: none; }
+.ag-feed b { color: var(--text); font-weight: 600; }
+.ag-busy { outline: 2px solid var(--accent); outline-offset: 2px; transition: outline-color .3s; }
+@media (prefers-reduced-motion: reduce) { .ag-cursor { transition: none; } .ag-mark svg { animation: none; } }

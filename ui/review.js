@@ -7,6 +7,7 @@ import { createTimeline } from './review/timeline.js';
 import { createNotesPanel } from './review/notes.js';
 import { createLiveSource } from './review/live.js';
 import { createLiveCover } from './review/cover.js';
+import { createAgentCursor } from './review/agentcursor.js';
 import { createSceneEditor } from './review/sceneedit.js';
 import { createMixer } from './review/mixer.js';
 import { scenesFromPage } from './review/scenes.js';
@@ -272,6 +273,7 @@ export async function reviewPage(page, id, relArg = '') {
   // what a note can be about in a code film: the picture's layers (the film may name its own in window.VH_LAYERS),
   // so the agent opens only that part of the film; sound layers follow
   const pictureLayers = () => { if (!liveSrc) return []; let v = null; try { v = liveSrc.win?.VH_LAYERS; } catch { } return Array.isArray(v) && v.length ? v.map(String) : ['background', 'characters', 'clothing', 'fx']; };
+  let agentCursorOn = true; api('/api/config').then(c => { agentCursorOn = c.agentCursor !== false; }).catch(() => { });
   const timeline = createTimeline({ overlayHost: () => rv2, live: !!liveSrc, pause: () => { if (shuttle.speed()) shuttle.stop(); else { videoA.pause(); videoB.pause(); } }, needPeaks: src => loadWave(src, p.path + '/' + src, false), layerOn: lid => mixer ? mixer.audible(lid) : true, dur: () => dur(), time: () => liveSrc?.displayedTime ?? videoA.currentTime, fps, chunkSec, notes: liveNotes, selected: () => S.selected, range: () => S.range, loopOn: () => S.loopOn, setRange: (a, b) => setRange(a, b), changed: () => versionInfo()?.changedRanges, seek: t => seek(t), selectNote: nid => selectNote(nid), onDrop: d => soundEd?.dropAdd(d) });
 
   // transport: one row (ui/review/transport.js); nothing in this ctx is called while it is built
@@ -327,6 +329,14 @@ export async function reviewPage(page, id, relArg = '') {
   rv2.append(top, tools, center, sideSplit.el, side.el, dockSplit.el, dock, helpBox);
   page.append(rv2);
   const topFit = fitRow(top, { more: moreBtn, host: rv2 });
+  // the agent at work: a cursor that goes to the note / scene / button it touches, and a short feed (no tokens: hub events)
+  const sceneOfFile = file => { const base = String(file).split('/').pop().replace(/\.[^.]+$/, '').toLowerCase(); return timeline.scenes().find(sc => sc.file === file || (sc.name || '').toLowerCase() === base || (sc.name || '').toLowerCase().endsWith('-' + base) || base.endsWith((sc.name || '').toLowerCase())); };
+  const agentCursor = createAgentCursor({ projectId: id, host: rv2, enabled: () => agentCursorOn, find: {
+    note: nid => rv2.querySelector(`.nc[data-id="${nid}"]`) || view,
+    render: () => renderBtn?.el || view,
+    video: () => view,
+    scene: file => { const sc = sceneOfFile(file); return sc ? timeline.pointAt((sc.t0 + sc.t1) / 2) : null; },
+  } });
   sideSplit.clamp(); dockSplit.clamp();
   // the stage's own width decides the narrow layout (a media query would see the window)
   const ro2 = new ResizeObserver(() => { rv2.classList.toggle('rv2-narrow', rv2.clientWidth < 1150); sideSplit.clamp(); dockSplit.clamp(); topFit.refit(); });
@@ -1180,7 +1190,7 @@ export async function reviewPage(page, id, relArg = '') {
     shuttle.stop({ pause: false }); transport.destroy();
     ro2.disconnect(); cancelAnimationFrame(clampRaf); topFit.destroy(); dockSplit.destroy(); sideSplit.destroy(); styleMenu?.close(); side.destroy();
     appEl?.classList.remove('app-editor', 'side-peek'); mainEl?.classList.remove('main-editor');
-    offTips(); ro.disconnect(); timeline.destroy(); clearInterval(diffTimer); offProxy(); offLive(); offNote(); renderBtn?.destroy(); sceneEd?.destroy(); scanner?.destroy(); mixer?.destroy(); mixer = null; soundEd?.destroy(); soundEd = null; edit2d?.destroy(); liveCover?.destroy(); liveSrc?.destroy();
+    offTips(); ro.disconnect(); agentCursor.destroy(); timeline.destroy(); clearInterval(diffTimer); offProxy(); offLive(); offNote(); renderBtn?.destroy(); sceneEd?.destroy(); scanner?.destroy(); mixer?.destroy(); mixer = null; soundEd?.destroy(); soundEd = null; edit2d?.destroy(); liveCover?.destroy(); liveSrc?.destroy();
     videoA.pause(); videoA.removeAttribute('src'); videoA.load(); videoB.pause(); videoB.removeAttribute('src'); videoB.load();
     page.classList.remove('page-wide', 'page-editor');
   };

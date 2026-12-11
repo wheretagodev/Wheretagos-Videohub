@@ -706,6 +706,11 @@ export function createTimeline(ctx) {
     selectClip(id) { clipSel = id; draw(); },
     setScenes(list) { scenes = Array.isArray(list) ? list.filter(x => x && x.t1 > x.t0) : []; selScene = -1; relayout(); },
     scenes: () => scenes,
+    // where a moment sits on screen, on a lane (the agent cursor points there); null when it is out of view
+    pointAt(t, rowId = 'scenes') {
+      const r = cv.getBoundingClientRect(), row = rowOf(rowId) || rows[0], x = tx(t);
+      return x < 0 || x > W() || !r.width ? null : { left: r.left + x, top: r.top + (row ? row.y + row.h / 2 : 0), width: 0, height: 0 };
+    },
     // the scene around a time (for "next/previous scene" keys)
     sceneIndexAt(t) { for (let i = scenes.length - 1; i >= 0; i--) if (t >= scenes[i].t0 - 1e-3) return i; return -1; },
     setLayers(L) { layers = (L && L.layers) || []; cues = (L && L.cues && L.cues.length) ? L.cues : null; relayout(); },

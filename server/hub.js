@@ -134,6 +134,16 @@ route('GET', '/api/find', async (req, url) => {
   if (!p) throw Object.assign(new Error('This folder is not a project VideoHub knows: ' + q + '. Put it inside one of VideoHub\'s folders, or add its parent folder in Settings → Folders.'), { code: 404 });
   return { ...lite(p), outputs: p.outputs, notes: notesApi.list(p), versionsLog: notesApi.versions(p) };
 });
+// what the agent is doing (one note per hub_* tool call, sent by server/tools.js): passed on to open windows for the
+// review page's cursor and feed. Nothing is stored; an unknown project is ignored.
+route('POST', '/api/agent/activity', async (req) => {
+  const b = await readBody(req), q = String(b.project || ''), s = index().projects;
+  const p = s.find(x => x.id === q) || s.filter(x => !x.group && q && isInside(q, x.path)).sort((a, c) => c.path.length - a.path.length)[0];
+  if (!p || !clients.size) return { ok: true, sent: false };
+  const ids = Array.isArray(b.notes) ? b.notes.filter(Number.isInteger).slice(0, 50) : [];
+  broadcast('agent', { project: p.id, tool: String(b.tool || '').slice(0, 40), notes: ids, mode: b.mode ? String(b.mode).slice(0, 20) : null, at: Date.now() });
+  return { ok: true, sent: true };
+});
 route('GET', '/api/project/:id', async (req, url, { id }) => {
   const p = project(id); if (!p) throw Object.assign(new Error('Project not found'), { code: 404 });
   const name = p.name.toLowerCase();
