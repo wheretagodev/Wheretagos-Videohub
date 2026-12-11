@@ -276,8 +276,8 @@ async function setShortcut(on) {
  const current=await getShortcut(); if(current.error)throw new Error(current.error);
  if(current.exists&&!current.owned)throw new Error('Desktop shortcut belongs to another install; left unchanged.');
  if(on) {
-  const icon=path.join(HUB_DIR,'data','app.ico');
-  const saved=await shortcutCommand({action:'write',expected:current,target:TOOLS.node,arguments:'"'+path.join(HUB_DIR,'scripts','install.mjs')+'" open',workingDirectory:HUB_DIR,description:'VideoHub local review studio',icon:fs.existsSync(icon)?icon:TOOLS.node});
+  const icon=[path.join(HUB_DIR,'data','app.ico'),path.join(HUB_DIR,'ui','app.ico')].find(f=>fs.existsSync(f))||'';   // data/app.ico: a user's own icon wins over the shipped one
+  const saved=await shortcutCommand({action:'write',expected:current,target:TOOLS.node,arguments:'"'+path.join(HUB_DIR,'scripts','install.mjs')+'" open',workingDirectory:HUB_DIR,description:'VideoHub local review studio',icon:icon||TOOLS.node});
   if(saved?.saved!==true)throw new Error('Windows did not confirm the Desktop shortcut was saved.');
   return {path:current.path,changed:true,owned:true,exists:true};
  }

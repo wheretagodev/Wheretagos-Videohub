@@ -101,7 +101,7 @@ export function renderCatalogPage(page) {
       pose: 'ayakta',
       expression: exp.id,
       crop: 'head',
-      color: '#d4af37'
+      color: '#b9a3ff'
     };
     drawFigure(ctx, fakeLayer, 10, 10, 120, 120);
 
@@ -127,7 +127,7 @@ export function renderCatalogPage(page) {
     const ctx = canvas.getContext('2d');
     ctx.font = `bold 36px "${font}", sans-serif`;
     ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#d4af37';
+    ctx.strokeStyle = '#b9a3ff';
     ctx.lineWidth = 3;
     ctx.shadowColor = 'rgba(0,0,0,0.8)';
     ctx.shadowBlur = 6;

@@ -65,7 +65,7 @@ export function createDepthPanel(brief, { onLayerDepthChange, onSelectLayer }) {
       ctx.fillStyle = 'rgba(240, 138, 60, 0.15)';
       ctx.fillRect(Math.max(leftPad, focusX - dofRadius), 0, dofRadius * 2, H);
 
-      ctx.strokeStyle = '#d4af37';
+      ctx.strokeStyle = '#b9a3ff';
       ctx.setLineDash([2, 2]);
       ctx.strokeRect(focusX - dofRadius, 0, dofRadius * 2, H);
       ctx.setLineDash([]);
@@ -93,7 +93,7 @@ export function createDepthPanel(brief, { onLayerDepthChange, onSelectLayer }) {
 
       // Focus layer ring
       if (focusLayer && focusLayer.id === l.id) {
-        ctx.fillStyle = '#d4af37';
+        ctx.fillStyle = '#b9a3ff';
         ctx.beginPath();
         ctx.arc(barX, topY - 5, 4, 0, Math.PI * 2);
         ctx.fill();

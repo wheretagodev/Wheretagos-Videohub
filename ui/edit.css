@@ -38,7 +38,7 @@
 .ed-tracks { position: relative; display: grid; grid-template-rows: 22px 1fr 1fr 1fr; height: 100%; cursor: text; }
 .ed-ruler { display: block; border-bottom: 1px solid var(--border); }
 .ed-row { position: relative; border-bottom: 1px solid var(--border); }
-.ed-clip { position: absolute; top: 6px; bottom: 6px; border-radius: 4px; background: #1d1a10; border: 1px solid #5a4a1c; overflow: hidden; cursor: grab; font-size: 11.5px; padding: 4px 8px; color: var(--text); user-select: none; }
+.ed-clip { position: absolute; top: 6px; bottom: 6px; border-radius: 4px; background: #1d1a10; border: 1px solid #4a3a80; overflow: hidden; cursor: grab; font-size: 11.5px; padding: 4px 8px; color: var(--text); user-select: none; }
 .ed-clip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; position: relative; z-index: 1; }
 .ed-clip::before, .ed-clip::after { content: ''; position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
 .ed-clip::before { left: 0; } .ed-clip::after { right: 0; }

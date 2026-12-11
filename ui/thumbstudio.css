@@ -638,8 +638,8 @@
 .ts-size canvas { display: block; border-radius: 6px; background: #000; max-width: 100%; }
 .ts-size .dim { font-size: 11px; margin-top: 2px; }
 .ts-feed { display: flex; gap: 10px; flex-wrap: wrap; padding: 10px; border-radius: 8px; }
-.ts-feed.dark { background: #0f0f0f; color: #f1f1f1; }
-.ts-feed.light { background: #ffffff; color: #0f0f0f; }
+.ts-feed.dark { background: #100e18; color: #f1f1f1; }
+.ts-feed.light { background: #ffffff; color: #100e18; }
 .ts-feedcard { width: 132px; }
 .ts-feedthumb { position: relative; }
 .ts-feedthumb canvas { width: 100%; display: block; border-radius: 8px; }

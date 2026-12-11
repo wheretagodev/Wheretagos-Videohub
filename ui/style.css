@@ -1,10 +1,10 @@
 :root {
-  /* Wheretago's VideoHub: black and gold */
-  --bg: #0a0a0a; --panel: #0d0d0d; --card: #141414; --card2: #1b1b1b; --row: #111111; --sel: #2a2412;
-  --border: #1f1f1f; --border2: #2c2c2c; --track: #242424;
-  --text: #ece6d8; --muted: #8b8577; --dim: #5d5950;
-  --accent: #d4af37; --accent-bg: #2a2410; --green: #7fb77e; --green-bg: #18231a; --red: #d9604f; --red-bg: #2e1612;
-  --blue: #c9b27a; --blue-bg: #221e13; --yellow: #e6c35c; --yellow-bg: #2c2510; --violet: #b49a6a; --violet-bg: #241f15;
+  /* Wheretago's VideoHub: Void violet (from the pig2-void logo) */
+  --bg: #0b0a12; --panel: #100e18; --card: #17141f; --card2: #1e1a29; --row: #131019; --sel: #2a2142;
+  --border: #221d31; --border2: #2f2843; --track: #2a2438;
+  --text: #ece8fb; --muted: #958dae; --dim: #615a78;
+  --accent: #b9a3ff; --accent-ink: #1a1230; --accent-bg: #231c3a; --hot: #8a5cff; --green: #7fd1b9; --green-bg: #13231f; --red: #ef6a7a; --red-bg: #2c1420;
+  --blue: #9fb4ff; --blue-bg: #171c33; --yellow: #f2c66d; --yellow-bg: #2a2214; --violet: #c9b6ff; --violet-bg: #241d3a;
   --r: 6px; --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --mono: "Cascadia Mono", Consolas, monospace;
 }
 * { box-sizing: border-box; }
@@ -14,7 +14,7 @@ a { color: var(--blue); text-decoration: none; }
 button, select, input, textarea { font: inherit; color: var(--text); }
 button { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 6px 12px; cursor: pointer; }
 button:hover { background: var(--card2); border-color: var(--border2); }
-button.primary { background: var(--accent); border-color: var(--accent); color: #1a1006; font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #1a1230; font-weight: 600; }
 button.primary:hover { filter: brightness(1.08); }
 button.danger { color: var(--red); }
 button.ghost { background: transparent; border-color: transparent; }
@@ -137,12 +137,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .card:hover .cardbtn { opacity: 1; }
 .card .cardbtn:hover { border-color: var(--border2); background: var(--card2); }
 
-.thumb .livebadge { position: absolute; left: 6px; top: 6px; background: rgba(0,0,0,.72); color: #d4af37; font-size: 11.5px; padding: 1px 7px; border-radius: 5px; pointer-events: none; }
+.thumb .livebadge { position: absolute; left: 6px; top: 6px; background: rgba(0,0,0,.72); color: #b9a3ff; font-size: 11.5px; padding: 1px 7px; border-radius: 5px; pointer-events: none; }
 
 /* "Recent renders" (Nov 2) */
-.nav .count.newout { background: rgba(212,175,55,.15); color: #d4af37; margin-left: 6px; }
-.newpill { background: rgba(212,175,55,.18); color: #d4af37; border-radius: 9px; padding: 1px 7px; font-size: 11.5px; }
-table.outs tr.isnew td { background: rgba(212,175,55,.05); }
+.nav .count.newout { background: rgba(185,163,255,.15); color: #b9a3ff; margin-left: 6px; }
+.newpill { background: rgba(185,163,255,.18); color: #b9a3ff; border-radius: 9px; padding: 1px 7px; font-size: 11.5px; }
+table.outs tr.isnew td { background: rgba(185,163,255,.05); }
 .outpath { font-size: 11px; max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 td.nowrap { white-space: nowrap; }
 .stuckbox { margin-bottom: 8px; display: grid; gap: 6px; }
@@ -207,7 +207,7 @@ td.nowrap { white-space: nowrap; }
 /* ---- minimal theme (Wheretago's VideoHub): hairlines instead of filled boxes, gold only where it means something */
 button { background: transparent; border-color: var(--border2); }
 button:hover { background: var(--card); border-color: var(--accent); color: var(--text); }
-button.primary { background: var(--accent); border-color: var(--accent); color: #0a0a0a; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #0b0a12; }
 a { color: var(--accent); }
 select:focus, input:focus, textarea:focus { border-color: var(--accent); }
 .side { background: var(--bg); border-right-color: var(--border); padding: 18px 12px; }
@@ -223,7 +223,7 @@ select:focus, input:focus, textarea:focus { border-color: var(--accent); }
 h1 { font-weight: 500; letter-spacing: .01em; }
 h2 { font-weight: 500; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 ::-webkit-scrollbar-thumb { background: var(--border2); }
-::selection { background: var(--accent); color: #0a0a0a; }
+::selection { background: var(--accent); color: #0b0a12; }
 
 /* line icons (ui/icons.js) */
 .ic { display: inline-block; vertical-align: -0.2em; flex: none; }

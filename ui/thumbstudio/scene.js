@@ -209,7 +209,7 @@ function drawZone(ctx, layer, x, y, w, h) {
 
 function drawObject(ctx, layer, x, y, w, h, isExport) {
   ctx.save();
-  const color = layer.color || '#d4af37';
+  const color = layer.color || '#b9a3ff';
 
   // Semi-transparent fill + solid border
   ctx.fillStyle = hexToRgba(color, isExport ? 0.85 : 0.35);
@@ -471,7 +471,7 @@ function drawShortsGuide(ctx, W, H) {
 
 function drawSnapGuides(ctx, guides, W, H) {
   ctx.save();
-  ctx.strokeStyle = '#d4af37';
+  ctx.strokeStyle = '#b9a3ff';
   ctx.lineWidth = 1;
   ctx.setLineDash([2, 2]);
 
@@ -501,20 +501,20 @@ function drawSelectionHandles(ctx, layer, W, H) {
   ctx.translate(-cx, -cy);
 
   // Selection outline
-  ctx.strokeStyle = '#d4af37';
+  ctx.strokeStyle = '#b9a3ff';
   ctx.lineWidth = 1.5;
   ctx.setLineDash([]);
   ctx.strokeRect(x, y, w, h);
 
   // Rotate stalk line
-  ctx.strokeStyle = '#d4af37';
+  ctx.strokeStyle = '#b9a3ff';
   ctx.beginPath();
   ctx.moveTo(cx, y);
   ctx.lineTo(cx, y - 24);
   ctx.stroke();
 
   // Rotate handle circle
-  ctx.fillStyle = '#d4af37';
+  ctx.fillStyle = '#b9a3ff';
   ctx.beginPath();
   ctx.arc(cx, y - 24, 5, 0, Math.PI * 2);
   ctx.fill();
@@ -531,7 +531,7 @@ function drawSelectionHandles(ctx, layer, W, H) {
   ];
 
   ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#d4af37';
+  ctx.strokeStyle = '#b9a3ff';
   ctx.lineWidth = 1.5;
 
   for (const [hx, hy] of handleCoords) {

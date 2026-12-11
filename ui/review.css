@@ -171,13 +171,13 @@
 .mx-title { cursor: help; }
 .mx-ab .seg { padding: 1px 7px; font-size: 11px; }
 .mx-ab .seg.pin { box-shadow: inset 0 0 0 1px var(--accent); }
-.mx-pill { font-size: 11px; padding: 3px 7px; border-radius: 6px; background: #39301a; color: #f0c860; }
+.mx-pill { font-size: 11px; padding: 3px 7px; border-radius: 6px; background: #2f2650; color: #d9ccff; }
 .mx-rows { display: grid; gap: 3px; }
 .mx-row { display: flex; align-items: center; gap: 6px; min-height: 25px; }
 .mx-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .mx-acts { gap: 6px 8px; }
 .mx-acts select { max-width: 100%; }
-.tl2-cnote { font-size: 10.5px; color: #f0c860; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl2-cnote { font-size: 10.5px; color: #d9ccff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl2-head.coll .tl2-hname { font-size: 9.5px; line-height: 1; color: var(--dim); }
 .tl2-head.off .tl2-hname { color: var(--dim); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.25); }
 .tl2 { display: block; width: 100%; cursor: pointer; }
@@ -405,7 +405,7 @@
 
 /* transport: a bigger, coloured play button; "Add note" stands out */
 .rv2-transport { height: 40px; padding: 0 6px; gap: 5px; border: 1px solid var(--border); }
-.rv2-transport .play { width: 46px; height: 32px; border-radius: 16px; background: var(--accent); color: #1a1006; font-size: 14px; box-shadow: 0 2px 8px rgba(240,138,60,.25); }
+.rv2-transport .play { width: 46px; height: 32px; border-radius: 16px; background: var(--accent); color: #1a1230; font-size: 14px; box-shadow: 0 2px 8px rgba(240,138,60,.25); }
 .rv2-transport .play:hover { filter: brightness(1.1); background: var(--accent); }
 .rv2-transport .tbtn { height: 30px; border-radius: 7px; }
 .rv2-transport .tp-note { background: var(--accent-bg); color: var(--accent); border-color: #6b4220; font-weight: 600; }
