@@ -14,20 +14,21 @@
   <div class="app">
     <aside class="side">
       <div class="logo">
-        <img src="/logo.svg" alt="">
+        <img src="/icon.svg" alt="Wheretago's VideoHub">
         <span class="brand"><small>Wheretago's</small>VideoHub</span>
       </div>
       <nav class="nav">
-        <a href="#/" data-nav="projects" title="Projects">🎬 Projects <span class="count newout" id="newOutP" hidden title="New unwatched render output"></span></a>
-        <a href="#/renders" data-nav="renders" title="Renders">⏳ Renders <span class="count" id="renderCount" hidden></span><span class="count newout" id="newOutR" hidden title="New unwatched render output"></span></a>
-        <a href="#/outputs" data-nav="outputs" title="Recent renders">🆕 Recent renders <span class="count newout" id="newOutO" hidden title="New unwatched render"></span></a>
-        <a href="#/thumbstudio" data-nav="thumbstudio" title="Thumbnail">🖼 Thumbnail</a>
-        <a href="#/disk" data-nav="disk" title="Disk">💾 Disk</a>
-        <a href="#/settings" data-nav="settings" title="Settings">⚙ Settings</a>
+        <a href="#/" data-nav="projects" title="Projects">🎬 <span class="lbl">Projects</span> <span class="count newout" id="newOutP" hidden title="New unwatched render output"></span></a>
+        <a href="#/renders" data-nav="renders" title="Renders">⏳ <span class="lbl">Renders</span> <span class="count" id="renderCount" hidden></span><span class="count newout" id="newOutR" hidden title="New unwatched render output"></span></a>
+        <a href="#/outputs" data-nav="outputs" title="Recent renders">🆕 <span class="lbl">Recent renders</span> <span class="count newout" id="newOutO" hidden title="New unwatched render"></span></a>
+        <a href="#/thumbstudio" data-nav="thumbstudio" title="Thumbnail">🖼 <span class="lbl">Thumbnail</span></a>
+        <a href="#/disk" data-nav="disk" title="Disk">💾 <span class="lbl">Disk</span></a>
+        <a href="#/settings" data-nav="settings" title="Settings">⚙ <span class="lbl">Settings</span></a>
       </nav>
       <div class="live" id="live">…</div>
     </aside>
     <main class="main" id="main"></main>
+    <a class="rprog" id="rprog" href="#/renders" hidden><i></i></a>
   </div>
   <div class="toast" id="toast"></div>
   <script src="/app.js" type="module"></script>

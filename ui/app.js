@@ -129,10 +129,20 @@ export function onHubEvent(type, fn) {
 function updateLive() {
   const g = rendersCache?.guard, n = activeRenders(rendersCache).filter(r => r.state !== 'queued').length;
   const c = $('#renderCount'); c.hidden = !n; c.textContent = n;
+  // a thin bar along the top of every page while a render runs (the first running one; hover: which, how far, time left)
+  const run = activeRenders(rendersCache).find(r => r.state === 'running'), bar = $('#rprog');
+  bar.hidden = !run;
+  if (run) {
+    const pct = Math.max(0, Math.min(100, Math.round((run.progress || 0) * 100))), left = Number.isFinite(run.etaSec) ? Math.max(0, run.etaSec - (Date.now() - (Date.parse(run.etaAt) || +run.etaAt || Date.now())) / 1000) : null;
+    bar.firstChild.style.width = pct + '%';
+    bar.title = `Rendering ${run.job?.projectName || ''} · ${pct} %${left != null ? ' · about ' + (left >= 90 ? Math.round(left / 60) + ' min' : Math.round(left) + ' s') + ' left' : ''} (open Renders)`;
+  }
   $('#live').innerHTML = '';
   $('#live').append(
-    g?.running ? h('div', {}, `RAM ${(g.ramAvailMB / 1024).toFixed(1)} GB free`) : h('div', { class: 'dim' }, 'Render protection is off'),
-    g?.running && g.renders?.some(r => r.slow) ? h('div', { class: 'accent' }, '🐢 a render is slowed down') : '',
+    // the narrow sidebar: short text, the full sentence on hover
+    g?.running ? h('div', { title: `Render protection on · ${(g.ramAvailMB / 1024).toFixed(1)} GB of RAM free` }, h('b', {}, (g.ramAvailMB / 1024).toFixed(1)), h('small', {}, 'GB free'))
+      : h('div', { class: 'dim', title: 'Render protection is off' }, h('small', {}, 'guard off')),
+    g?.running && g.renders?.some(r => r.slow) ? h('div', { class: 'accent', title: 'A render is slowed down to keep the computer usable' }, '🐢') : '',
   );
 }
 

@@ -438,3 +438,9 @@
 .app.app-editor:not(.side-peek) > .side .logo img { width: 30px; height: 30px; }
 .app.app-editor:not(.side-peek) > .side .nav .count.newout { display: none; }
 .app.app-editor:not(.side-peek) > .side .nav a { border-left: 0; }
+
+/* ---------- 2026-12 redesign: slim review top bar, floating tools, lane switch ---------- */
+.rv2-top .iconly { font-size: 0; gap: 0; padding: 6px 8px; }
+.rv2-top .iconly .ic { width: 18px; height: 18px; }
+.rv2-top .iconly.on, .rv2-top .iconly[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); }
+.tl2-all { font-size: 12px; padding: 0 6px; margin-right: 4px; line-height: 18px; }

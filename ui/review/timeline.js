@@ -27,7 +27,8 @@ export function createTimeline(ctx) {
   const cv = h('canvas', { class: 'tl2' }), g = cv.getContext('2d');
   // the corner: the zoom readout (click = whole film), or the sound build's state when there is one (setStatus)
   const cornerTxt = h('span', { class: 'tl2-ctxt' }), cornerStat = h('span', { class: 'tl2-cstat', hidden: true });
-  const corner = h('div', { class: 'tl2-corner', title: 'Click: whole film · ' + HINT }, cornerStat, cornerTxt);
+  const allBtn = h('button', { class: 'tl2-all ghost', title: 'Open or close all lanes', 'aria-label': 'Open or close all lanes', onclick: e => { e.stopPropagation(); toggleAll(); } }, '⇕');
+  const corner = h('div', { class: 'tl2-corner', title: 'Click: whole film · ' + HINT }, allBtn, cornerStat, cornerTxt);
   const rulerRow = h('div', { class: 'tl2-rulerrow' }, corner, rcv);
   const heads = h('div', { class: 'tl2-heads' });
   const inner = h('div', { class: 'tl2-inner' }, heads, cv);
@@ -46,7 +47,12 @@ export function createTimeline(ctx) {
   let mixer = null, clips = null, clipSel = null, clipHooks = {}, clipOps = null, clipDrag = null, clipHover = null, dragging = null, hoverX = null, hoverRow = null;
   let bands = [], bandOps = null, bandDrag = null, dropAt = null;   // P4: music-level bands on the Music row; a drop's target
   const layerImg = {}, peaks = new Map(), waveCache = new Map(), asked = new Set();
-  let collapsed = new Set(ls.get(ROWS_KEY, []) || []), rows = [], H = 40, headEls = new Map();
+  // lanes start collapsed except scenes, notes and the film's sound; a click opens or closes one, ⇕ all (remembered).
+  // The older 'vh-tl-rows' list (lanes the user closed) carries over.
+  const OPEN_BY_DEFAULT = new Set(['scenes', 'notes', 'mix']);
+  const rowPref = ls.get(ROWS_KEY + '2', null) || { open: [], closed: ls.get(ROWS_KEY, []) || [] };
+  const collapsed = { has: id => OPEN_BY_DEFAULT.has(id) ? rowPref.closed.includes(id) : !rowPref.open.includes(id) };
+  let rows = [], H = 40, headEls = new Map();
   const dur = () => ctx.dur() || 1;
   const V = createView({ dur });
   const v = () => V.get();
@@ -85,8 +91,16 @@ export function createTimeline(ctx) {
     if (live) size();
   }
   function toggleRow(id) {
-    collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id);
-    ls.set(ROWS_KEY, [...collapsed]); relayout();
+    setRow(id, collapsed.has(id)); ls.set(ROWS_KEY + '2', rowPref); relayout();
+  }
+  function setRow(id, open) {
+    rowPref.open = rowPref.open.filter(x => x !== id); rowPref.closed = rowPref.closed.filter(x => x !== id);
+    if (open !== OPEN_BY_DEFAULT.has(id)) (open ? rowPref.open : rowPref.closed).push(id);
+  }
+  function toggleAll() {
+    const open = rows.some(r => r.collapsed);   // anything closed: open all; else close all but the defaults' own choice
+    for (const r of rows) setRow(r.id, open);
+    ls.set(ROWS_KEY + '2', rowPref); relayout();
   }
   function size() {
     dpr = devicePixelRatio || 1;

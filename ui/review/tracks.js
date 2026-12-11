@@ -33,7 +33,7 @@ export function laneCount(clips, kind) {
 
 // rows top → bottom; collapsed rows are 14 px; header = which controls the row will carry (P3c), null = none
 export function buildRows({ live, strip, scenes, transcript, layers, cues, clips, canClips, collapsed }) {
-  const C = collapsed instanceof Set ? collapsed : new Set(collapsed || []), rows = [];
+  const C = typeof collapsed?.has === 'function' ? collapsed : new Set(collapsed || []), rows = [];
   const add = (id, kind, label, h, color, header = null, extra = {}) => rows.push({ id, kind, label, h: C.has(id) ? COLLAPSED_H : h, full: h, collapsed: C.has(id), color, header, ...extra });
   if (!live && strip) add('pic', 'pic', 'Picture', 40, ROW_COLOR.pic);
   add('mix', 'mix', 'Film audio', 26, ROW_COLOR.mix, { mute: false, solo: false, level: true });

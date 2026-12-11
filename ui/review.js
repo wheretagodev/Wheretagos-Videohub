@@ -247,6 +247,13 @@ export async function reviewPage(page, id, relArg = '') {
   // frame-by-frame automatic check in the open preview (no render, no tokens)
   const scanner = liveSrc ? createAutoScan({ src: liveSrc, projectId: id, frame: frameA, ...edHost('scan', '🔍 Scan'), reloadNotes: () => notesPanel.reload() }) : null;
   if (scanner) { top.insertBefore(pri(7, scanner.el), thumbBtn); scanner.el.classList.add('rv2-ed', 'rv2-ed-last'); }
+  // the slim top bar: these show their icon only; the name stays in the tooltip and for screen readers
+  for (const b of [sceneEd?.el, edit2d?.el, scanner?.el, thumbBtn, liveRefreshBtn, folderBtn, infoBtn, fileBtn, helpBtn]) {
+    if (!b) continue;
+    const name = (b.textContent || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    b.classList.add('iconly'); if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', name || b.title || '');
+    if (name && !(b.title || '').toLowerCase().startsWith(name.toLowerCase())) b.title = name + (b.title ? ' · ' + b.title : '');
+  }
   const capBar = h('div', { class: 'capbar', hidden: true });
   const frameB = h('div', { class: 'frame', hidden: true });
   const zoomBox = h('div', { class: 'zoombox' }, frameA, frameB);

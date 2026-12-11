@@ -3,6 +3,7 @@
 // cannot hold an SVG, so the emoji is dropped there. Canvas text is not touched (draw those without emoji).
 // Paths: 24×24, stroke = currentColor, so an icon takes its button's colour.
 const P = {
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
   back: '<path d="M17 4.5v15L5 12z" fill="currentColor"/>',
   pause: '<rect x="6.5" y="5" width="3.5" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="3.5" height="14" rx="1" fill="currentColor"/>',
@@ -59,7 +60,7 @@ const P = {
   grid: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>',
 };
 const E = {
-  '▶': 'play', '◀': 'back', '⏸': 'pause', '■': 'stop', '⏮': 'first', '⏭': 'last', '💾': 'save', '📂': 'folder', '📁': 'folder',
+  '↻': 'refresh', '▶': 'play', '◀': 'back', '⏸': 'pause', '■': 'stop', '⏮': 'first', '⏭': 'last', '💾': 'save', '📂': 'folder', '📁': 'folder',
   '🗑': 'trash', '🖼': 'image', '🌄': 'image', '⏳': 'hourglass', '🔇': 'mute', '🔊': 'sound', '🎧': 'headphones', '➕': 'plus',
   '🔍': 'search', '📌': 'pin', '🧩': 'layers', '👁': 'eye', '🙈': 'eyeOff', '🎵': 'music', '♪': 'music', '📷': 'camera', '🎥': 'video',
   '⚠': 'alert', '📐': 'ruler', '🐢': 'slow', '🧍': 'person', '🎬': 'film', '☀': 'sun', '🔤': 'type', '➜': 'arrowRight',
