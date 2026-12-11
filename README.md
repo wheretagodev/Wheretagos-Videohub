@@ -1,8 +1,59 @@
 # Wheretago's VideoHub
 
-A personal build of [VideoHub by TensaikunYT](https://github.com/TensaikunYT/Videohub), which this project is heavily
-based on: all credit for the original app goes to its author. This build adds a violet look, a timeline editor for real
-footage next to the code-made films, a shared character kit workflow, faster renders and a live view of the agent at work.
+A personal build of [VideoHub by TensaikunYT](https://github.com/TensaikunYT/Videohub). This project is heavily based
+on it. **Thank you, TensaikunYT**, for building the original and for sharing it under the MIT license: the review
+studio, the live preview, notes on frames, the protected render queue and the agent tools are all your work. This
+build only adds to it.
+
+![The review page: live preview from code, notes on frames, scenes and sound on the timeline](docs/screenshots/review-live-preview.png)
+
+## What this build adds to TensaikunYT's VideoHub
+
+**Look and layout**
+- Violet look and a new app icon (a pig in a hat, with a play badge).
+- Icon-only sidebar: names show on hover; slim review toolbar with icon buttons and a "⋯" menu.
+- Visible resize grips: drag to make the picture or the timeline bigger (double-click resets).
+- Open VideoHub in its own window or as a tab in your usual browser (Settings).
+
+**Scenes, layers and notes**
+- Scenes on the timeline name their code file, so a note says which file to change ("scene: hook (code: scenes/hook.js)").
+- Notes say which layer they are about: background, characters, clothing, effects, or a film's own layers.
+- Timeline lanes start collapsed (scenes, notes and sound stay open); ⇕ opens or closes them all.
+- Notes: delete with Delete/Backspace (Ctrl+Z restores), approved notes turn grey and hide while playing, note pins
+  can be dragged aside, a "Save all" button for drafts, and notes fade 1 s after their frame while playing.
+- A shared character kit workflow: films load one kit, shot lists are data (one small file per shot), and a script can
+  turn a script's beat table into a first shot list.
+
+**Sound and voice**
+- A shared sound-effects folder you can add to and remove from inside any project.
+- 9:16 films are levelled to -14 LUFS (TikTok, Reels, Shorts) unless the film sets its own level.
+- Voice tools for shorts: split a take into lines, cut a line, deepen a voice without changing its speed, find silent
+  clips, word timings from the pauses, and a check that every captioned line has sound.
+- A 9:16 short template with word-by-word captions and a safe-zone overlay (W).
+
+**Renders**
+- A progress bar along the top of every page, and the Render button fills up as it renders.
+- A small copy for uploading next to the full-quality video (about 35 MB per minute).
+- Graphics-card encoding is found again after a driver update; renders fall back to the next browser when one will not
+  start; a chunk is retried only when it stops making frames.
+- Partial renders also render the parts that were never rendered.
+- Motion blur for final renders, and an export to DaVinci Resolve (timeline with notes as markers).
+
+**The agent at work**
+- A cursor with the agent's mark moves to the note, scene or button the agent is working on, with a short activity
+  list. It is drawn from VideoHub's own events, so it costs the agent no tokens.
+- Contact sheets (`hub_snap`, up to 24 stills, or one zoomed crop), the film's own self-checks (`VH_QA`), and a sound
+  library search (`hub_sounds`) for agents.
+
+**Bug fixes and speed**
+- The hub no longer freezes at start (a slow cleanup scan blocked it for seconds).
+- A smooth live preview: frame-exact playback, no per-frame toolbar refits, no freeze when the cover picture is saved,
+  and pages may skip effects that are invisible while playing.
+- A crash log (`data/hub.log`) that says why the hub stopped; a stray error no longer stops it.
+
+![The agent at work: a cursor on the note it opened, and the activity list](docs/screenshots/agent-at-work.png)
+
+## Edit page
 
 - **Edit page** (✂ Edit on a project, or **+ New edit** on Projects): import MP4 / MOV / MKV / WebM, AI-generated
   clips, pictures and music (button or drag and drop into `<project>/media`), lay them on Video / Audio / Titles rows,
@@ -17,7 +68,6 @@ Ask your agent for a video. It builds a film as a web page that draws every fram
 
 > **Windows 10/11, Linux and macOS; Claude Code or OpenCode. Linux and macOS are new, not yet tested on real machines.** See [platform support](docs/PLATFORMS.md) for feature limits and the remaining hardware checks.
 
-![Live preview with a note on a frame](docs/screenshots/review-live-preview.png)
 
 ## Features
 - **Projects** — every film in your watched folders with its videos, versions, notes and disk use; a live cover for
