@@ -1,6 +1,8 @@
 # Wheretago's VideoHub
 
-A personal build of VideoHub: black and gold, with a timeline editor for real footage next to the code-made films.
+A personal build of [VideoHub by TensaikunYT](https://github.com/TensaikunYT/Videohub), which this project is heavily
+based on: all credit for the original app goes to its author. This build adds a violet look, a timeline editor for real
+footage next to the code-made films, a shared character kit workflow, faster renders and a live view of the agent at work.
 
 - **Edit page** (✂ Edit on a project, or **+ New edit** on Projects): import MP4 / MOV / MKV / WebM, AI-generated
   clips, pictures and music (button or drag and drop into `<project>/media`), lay them on Video / Audio / Titles rows,
@@ -181,4 +183,4 @@ Only integrations owned by this install are removed: MCP entry, skill, managed r
 `npm test` runs the suites; see [CLAUDE.md](CLAUDE.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## License
-[MIT](LICENSE) © 2026 VideoHub contributors.
+[MIT](LICENSE) © 2026 VideoHub contributors. Based on [VideoHub](https://github.com/TensaikunYT/Videohub) by TensaikunYT.
