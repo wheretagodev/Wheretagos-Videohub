@@ -24,7 +24,7 @@ frames, draws on them and leaves notes, and where renders are queued one at a ti
 | `hub_job({id, wait:true})` | Wait for / check a render. |
 | `hub_register_version({file, changedRanges?, note?})` | Register a video made outside the queue. |
 | `hub_cleanup()` | What can be cleaned up (the user approves it in VideoHub; never delete yourself). |
-| `hub_snap({project, times?})` | Cheap visual check of a code film: stills drawn by its render.js, tiled into ONE contact sheet (`snaps/sheet.jpg`) — read that one image — plus the film's own `window.VH_QA(t)` checks. No render. |
+| `hub_snap({project, times?})` | Cheap visual check of a code film: stills drawn by its render.js, tiled into ONE contact sheet (`snaps/sheet.jpg`) — read that one image — plus the film's own `window.VH_QA(t)` checks. No render. `every: 2` spaces stills; `at` + `zoom: [x, y, w, h]` gives one enlarged crop for a detail. |
 | `hub_sounds({q?})` | The user's shared sound-effects library and the ready-made effects. Pick sounds by name, then copy the file into the film. |
 | `hub_thumbs` / `hub_thumb_brief` / `hub_thumb_variant` | Thumbnails (see below). |
 

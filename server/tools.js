@@ -247,19 +247,24 @@ export const TOOLS = {
     },
   },
   hub_snap: {
-    description: 'Check a code film cheaply: draws stills at the given seconds with the film\'s own render.js (no render, no video) and tiles them into ONE contact sheet image (read that instead of every still). Also returns the film\'s own checks (window.VH_QA) per still. Default: 6 moments spread over the film; `every: 2` takes one still every 2 s. Up to 24 stills (smaller tiles past 12).',
-    schema: { project: z.string().optional(), times: z.array(z.number()).optional(), every: z.number().positive().optional() },
+    description: 'Check a code film cheaply: draws stills at the given seconds with the film\'s own render.js (no render, no video) and tiles them into ONE contact sheet image (read that instead of every still). Also returns the film\'s own checks (window.VH_QA) per still. Default: 6 moments spread over the film; `every: 2` takes one still every 2 s. Up to 24 stills (smaller tiles past 12). For a detail: `at` (seconds) + `zoom: [x, y, w, h]` (fractions of the frame) gives ONE enlarged crop instead of more stills.',
+    schema: { project: z.string().optional(), times: z.array(z.number()).optional(), every: z.number().positive().optional(), at: z.number().optional(), zoom: z.array(z.number().min(0).max(1)).length(4).optional() },
     run: async a => {
       const p = await resolve(a.project), dir = p.path;
       if (!fs.existsSync(path.join(dir, 'render.js'))) return `"${p.title}" has no render.js: hub_snap works on code films.`;
       const dur = +(p.render?.env?.DUR || p.live?.dur || 10);
       const MAX = 24, spread = a.every ? Array.from({ length: Math.min(MAX, Math.floor(dur / a.every)) }, (_, i) => +((i + 0.5) * a.every).toFixed(2)) : null;
-      const times = (a.times?.length ? a.times : spread?.length ? spread : [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map(f => +(f * dur).toFixed(2))).slice(0, MAX);
+      const times = a.zoom ? [a.at ?? a.times?.[0] ?? 0] : (a.times?.length ? a.times : spread?.length ? spread : [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map(f => +(f * dur).toFixed(2))).slice(0, MAX);
       const env = { ...process.env, NODE_PATH: [path.join(HUB_DIR, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter) };
       try { fs.rmSync(path.join(dir, 'snaps', 'qa.json'), { force: true }); } catch { }
       const r = await run(process.execPath, ['render.js', 'snap', ...times.map(String)], { cwd: dir, env, timeout: 240e3 });
       const shots = times.map(t => path.join(dir, 'snaps', `${t}.jpg`)).filter(f => fs.existsSync(f));
       if (!shots.length) return 'No stills were made:\n' + (r.stderr || r.stdout).slice(-1500);
+      if (a.zoom) {   // one enlarged crop of one still: a detail check without reading the whole frame
+        const [x, y, w, hh] = a.zoom, out = path.join(dir, 'snaps', 'zoom.jpg');
+        const z = await run(BIN.ffmpeg, ['-v', 'error', '-y', '-i', shots[0], '-vf', `crop=iw*${w}:ih*${hh}:iw*${x}:ih*${y},scale='min(1024,iw*4)':-2:flags=lanczos`, '-frames:v', '1', '-q:v', '3', out]);
+        return z.code === 0 ? `Zoomed still: ${out}  (${times[0]} s, region ${a.zoom.join(', ')})` : `Could not crop (${z.stderr.trim().slice(0, 300)}); the still is ${shots[0]}`;
+      }
       // one sheet (the order is the list below): up to 12 stills 3 across at 640 px, more 6 across at 320 px
       const many = shots.length > 12, cols = Math.min(many ? 6 : 3, shots.length), rows = Math.ceil(shots.length / cols), sheet = path.join(dir, 'snaps', 'sheet.jpg');
       const fc = shots.map((_, i) => `[${i}:v]scale=${many ? 320 : 640}:-2,setsar=1[s${i}]`).join(';') + ';' + shots.map((_, i) => `[s${i}]`).join('')
