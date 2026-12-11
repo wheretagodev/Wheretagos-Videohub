@@ -252,7 +252,9 @@ export const TOOLS = {
     run: async a => {
       const p = await resolve(a.project), dir = p.path;
       if (!fs.existsSync(path.join(dir, 'render.js'))) return `"${p.title}" has no render.js: hub_snap works on code films.`;
-      const dur = +(p.render?.env?.DUR || p.live?.dur || 10);
+      // the saved length (render recipe); the scan's own project info has no env, which spread `every` over 10 s
+      const rc = await call('GET', `/api/project/${p.id}/recipe`).catch(() => null);
+      const dur = +(rc?.env?.DUR || p.render?.env?.DUR || p.live?.dur || 10);
       const MAX = 24, spread = a.every ? Array.from({ length: Math.min(MAX, Math.floor(dur / a.every)) }, (_, i) => +((i + 0.5) * a.every).toFixed(2)) : null;
       const times = a.zoom ? [a.at ?? a.times?.[0] ?? 0] : (a.times?.length ? a.times : spread?.length ? spread : [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map(f => +(f * dur).toFixed(2))).slice(0, MAX);
       const env = { ...process.env, NODE_PATH: [path.join(HUB_DIR, 'node_modules'), process.env.NODE_PATH].filter(Boolean).join(path.delimiter) };
